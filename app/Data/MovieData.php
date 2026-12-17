@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Imports;
+namespace App\Data;
 
 use App\Domain\ValueObjects\ProducerName;
 
-final readonly class MovieRowData
+final readonly class MovieData
 {
     /**
      * @param  list<ProducerName>  $producers

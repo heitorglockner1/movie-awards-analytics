@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace App\Imports;
 
+use App\Data\MovieData;
 use App\Domain\ValueObjects\ProducerName;
 use App\Exceptions\InvalidMovieFileException;
-use App\Models\Movie;
-use App\Models\Producer;
-use Illuminate\Support\Facades\DB;
 
-final class MovieCsvImporter
+final class MovieCsvReader
 {
     private const DELIMITER = ';';
 
@@ -24,17 +22,10 @@ final class MovieCsvImporter
 
     private const BOM = "\xEF\xBB\xBF";
 
-    private const CHUNK_SIZE = 500;
-
-    public function import(string $path): void
-    {
-        $this->persist($this->read($path));
-    }
-
     /**
-     * Lê e valida o arquivo inteiro sem tocar no banco.
+     * Lê e valida o arquivo inteiro: um erro em qualquer linha impede a carga.
      *
-     * @return list<MovieRowData>
+     * @return list<MovieData>
      */
     public function read(string $path): array
     {
@@ -131,7 +122,7 @@ final class MovieCsvImporter
      * @param  list<string>  $header
      * @param  array<int, string>  $values
      */
-    private function row(array $header, array $values, int $line): MovieRowData
+    private function row(array $header, array $values, int $line): MovieData
     {
         $expected = count($header);
 
@@ -155,7 +146,7 @@ final class MovieCsvImporter
             throw InvalidMovieFileException::atLine($line, "ano inválido '{$data['year']}'");
         }
 
-        return new MovieRowData(
+        return new MovieData(
             (int) $data['year'],
             $data['title'],
             $data['studios'],
@@ -186,46 +177,5 @@ final class MovieCsvImporter
         }
 
         return array_values($producers);
-    }
-
-    /**
-     * @param  list<MovieRowData>  $rows
-     */
-    private function persist(array $rows): void
-    {
-        $movies = [];
-        $producers = [];
-        $credits = [];
-
-        foreach ($rows as $index => $row) {
-            $movieId = $index + 1;
-            $movies[] = [
-                'id' => $movieId,
-                'year' => $row->year,
-                'title' => $row->title,
-                'studios' => $row->studios,
-                'winner' => $row->winner,
-            ];
-
-            foreach ($row->producers as $producer) {
-                $key = $producer->identityKey();
-                $producers[$key] ??= ['id' => count($producers) + 1, 'name' => $producer->value(), 'identity_key' => $key];
-                $credits[] = ['movie_id' => $movieId, 'producer_id' => $producers[$key]['id']];
-            }
-        }
-
-        DB::transaction(function () use ($movies, $producers, $credits): void {
-            foreach (array_chunk($movies, self::CHUNK_SIZE) as $chunk) {
-                Movie::query()->insert($chunk);
-            }
-
-            foreach (array_chunk(array_values($producers), self::CHUNK_SIZE) as $chunk) {
-                Producer::query()->insert($chunk);
-            }
-
-            foreach (array_chunk($credits, self::CHUNK_SIZE) as $chunk) {
-                DB::table('movie_producer')->insert($chunk);
-            }
-        });
     }
 }

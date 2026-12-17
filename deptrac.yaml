@@ -22,6 +22,10 @@ deptrac:
       collectors:
         - type: directory
           value: app/Models/.*
+    - name: Data
+      collectors:
+        - type: directory
+          value: app/Data/.*
     - name: Imports
       collectors:
         - type: directory
@@ -49,12 +53,16 @@ deptrac:
       - Domain
       - Contracts
       - Models
+      - Data
       - Framework
     Models:
       - Framework
+    Data:
+      - Domain
     Imports:
       - Domain
-      - Models
+      - Data
+      - Repositories
       - Exceptions
       - Framework
     Exceptions: ~

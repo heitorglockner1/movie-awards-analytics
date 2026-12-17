@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\WinningProducerRepository;
-use App\Imports\MovieCsvImporter;
+use App\Imports\MovieCsvReader;
 use App\Imports\MovieDatabaseLoader;
 use App\Repositories\EloquentWinningProducerRepository;
 use Illuminate\Console\Events\CommandStarting;
@@ -28,7 +28,7 @@ final class AppServiceProvider extends ServiceProvider
         // O servidor sobe antes de ler o arquivo; validar aqui impede que ele suba com CSV ruim.
         Event::listen(CommandStarting::class, function (CommandStarting $event): void {
             if (in_array($event->command, ['serve', 'octane:start'], true)) {
-                $this->app->make(MovieCsvImporter::class)->read(config()->string('movies.csv_path'));
+                $this->app->make(MovieCsvReader::class)->read(config()->string('movies.csv_path'));
             }
         });
 
