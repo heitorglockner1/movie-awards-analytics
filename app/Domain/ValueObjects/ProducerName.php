@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\ValueObjects;
 
 use App\Domain\Exceptions\InvalidProducerNameException;
+use Normalizer;
 
 final readonly class ProducerName
 {
@@ -24,6 +25,14 @@ final readonly class ProducerName
     public function value(): string
     {
         return $this->value;
+    }
+
+    // Só para ordenar: sem os acentos, "Álvaro" fica entre os "A", e não depois de "Z".
+    public function sortKey(): string
+    {
+        $decomposed = Normalizer::normalize($this->identityKey(), Normalizer::FORM_D);
+
+        return (string) preg_replace('/\p{Mn}/u', '', is_string($decomposed) ? $decomposed : $this->identityKey());
     }
 
     public function identityKey(): string

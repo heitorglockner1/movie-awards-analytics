@@ -7,7 +7,8 @@
     "require": {
         "php": "^8.3",
         "laravel/framework": "^13.17",
-        "laravel/octane": "^2.28"
+        "laravel/octane": "^2.28",
+        "symfony/polyfill-intl-normalizer": "^1.43"
     },
     "require-dev": {
         "deptrac/deptrac": "^4.7",

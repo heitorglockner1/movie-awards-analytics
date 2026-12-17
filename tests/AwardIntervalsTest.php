@@ -32,6 +32,19 @@ final class AwardIntervalsTest extends TestCase
         ]);
     }
 
+    public function test_accented_names_are_ordered_along_with_unaccented_ones(): void
+    {
+        $this->bootWith('accented-names-in-a-tie.csv');
+
+        $entries = [
+            $this->entry('Álvaro', 1990, 1991),
+            $this->entry('Bia', 1990, 1991),
+            $this->entry('Zed', 1990, 1991),
+        ];
+
+        $this->assertAwardIntervals(['min' => $entries, 'max' => $entries]);
+    }
+
     public function test_two_wins_in_the_same_year_give_interval_zero(): void
     {
         $this->bootWith('two-wins-in-the-same-year.csv');

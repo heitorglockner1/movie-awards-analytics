@@ -46,6 +46,7 @@ final readonly class AwardIntervalsResult
         ));
 
         usort($matches, static fn (AwardInterval $a, AwardInterval $b): int => $a->previousWin <=> $b->previousWin
+            ?: strcmp($a->producer->sortKey(), $b->producer->sortKey())
             ?: strcmp($a->producer->identityKey(), $b->producer->identityKey()));
 
         return $matches;

@@ -74,7 +74,7 @@ São aceitos: linhas em branco, BOM, quebra de linha CRLF e arquivos em Windows-
 
 - O intervalo é medido entre vitórias consecutivas do mesmo produtor; quem tem uma única vitória não entra.
 - Duas vitórias no mesmo ano geram intervalo 0.
-- Empates entram todos, ordenados por `previousWin` e depois pelo nome.
+- Empates entram todos, ordenados por `previousWin` e depois pelo nome, sem considerar acentos.
 - Nomes que diferem só em maiúsculas ou espaços são o mesmo produtor; acentos diferenciam.
 - Sem nenhum intervalo, a resposta é `200` com `{"min": [], "max": []}`.
 
