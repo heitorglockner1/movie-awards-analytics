@@ -76,7 +76,7 @@ Separador `;` e cabeçalho com as colunas `year`, `title`, `studios`, `producers
 
 A aplicação **não sobe** e informa a linha e o motivo quando: o arquivo não existe, falta uma coluna no cabeçalho, o ano não é numérico, a linha tem colunas a menos ou colunas a mais preenchidas, `title`, `studios` ou `producers` está vazio, ou há quebra de linha dentro de um campo (em geral, uma aspa sem fechamento).
 
-São aceitos: linhas em branco, BOM, quebra de linha CRLF e arquivos em Windows-1252, como os salvos pelo Excel.
+São aceitos: linhas em branco, BOM, quebra de linha CRLF e arquivos em Windows-1252, como os salvos pelo Excel. Um arquivo que misture UTF-8 e Windows-1252 é recusado quando a mistura é detectável: salve-o em UTF-8. Os limites da detecção estão em [docs/DECISOES.md](docs/DECISOES.md).
 
 ## Regras do cálculo
 

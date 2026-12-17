@@ -35,6 +35,9 @@ final class InvalidMovieFileTest extends TestCase
             'empty studios' => ['empty-studios.csv', "linha 2: campo 'studios' vazio"],
             'empty producers' => ['empty-producers.csv', "linha 2: campo 'producers' vazio"],
             'only separators as producers' => ['producers-with-only-separators.csv', 'linha 2: nenhum produtor'],
+            'utf-8 then windows-1252' => ['utf8-then-windows-1252.csv', 'linha 3: codificações misturadas (há UTF-8 na linha 2)'],
+            'windows-1252 then utf-8' => ['windows-1252-then-utf8.csv', 'linha 2: codificações misturadas (há UTF-8 na linha 3)'],
+            'two encodings in one line' => ['two-encodings-in-one-line.csv', 'linha 2: codificações misturadas'],
         ];
     }
 

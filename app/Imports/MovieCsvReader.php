@@ -22,6 +22,8 @@ final class MovieCsvReader
 
     private const BOM = "\xEF\xBB\xBF";
 
+    private const UTF8_MULTIBYTE = '/[\xC2-\xDF][\x80-\xBF]|[\xE0-\xEF][\x80-\xBF]{2}|[\xF0-\xF4][\x80-\xBF]{3}/';
+
     /**
      * Lê e valida o arquivo inteiro: um erro em qualquer linha impede a carga.
      *
@@ -88,6 +90,7 @@ final class MovieCsvReader
         }
 
         if (! mb_check_encoding($content, 'UTF-8')) {
+            $this->rejectMixedEncodings($content);
             $content = mb_convert_encoding($content, 'UTF-8', 'Windows-1252');
         }
 
@@ -96,6 +99,24 @@ final class MovieCsvReader
         rewind($stream);
 
         return $stream;
+    }
+
+    // Converter um arquivo com trechos em UTF-8 corromperia os nomes desses trechos sem aviso.
+    private function rejectMixedEncodings(string $content): void
+    {
+        $lines = explode("\n", $content);
+        $utf8 = array_key_first(preg_grep(self::UTF8_MULTIBYTE, $lines) ?: []);
+
+        if ($utf8 === null) {
+            return;
+        }
+
+        $invalid = array_key_first(array_filter($lines, fn (string $line): bool => ! mb_check_encoding($line, 'UTF-8')));
+
+        throw InvalidMovieFileException::atLine(
+            (int) $invalid + 1,
+            'codificações misturadas (há UTF-8 na linha '.((int) $utf8 + 1).'); salve o arquivo em UTF-8',
+        );
     }
 
     /**
