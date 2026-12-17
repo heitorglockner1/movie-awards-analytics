@@ -39,6 +39,7 @@ app/Http/            AwardIntervalsController (só __invoke), AwardIntervalsReso
 ## CSV
 
 - Erro (a aplicação não sobe e a mensagem traz linha e motivo, via `InvalidMovieFileException`): arquivo inexistente, cabeçalho sem as colunas esperadas, ano não numérico, linha com colunas faltando.
+- No `artisan serve`, o próprio comando valida o CSV e aborta antes de iniciar o servidor.
 - Não é erro: linhas em branco, BOM, CRLF.
 - Vencedor: `winner` igual a `yes`, sem diferenciar maiúsculas e sem espaços nas pontas. Qualquer outro valor é não vencedor.
 
