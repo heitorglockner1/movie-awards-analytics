@@ -25,9 +25,9 @@ final class AppServiceProvider extends ServiceProvider
         // Com um .env presente, o `serve` descarta do servidor as variáveis fora desta lista.
         ServeCommand::$passthroughVariables[] = 'MOVIES_CSV_PATH';
 
-        // O `serve` só lê o arquivo nas requisições; validar aqui impede o servidor de subir com CSV ruim.
+        // O servidor sobe antes de ler o arquivo; validar aqui impede que ele suba com CSV ruim.
         Event::listen(CommandStarting::class, function (CommandStarting $event): void {
-            if ($event->command === 'serve') {
+            if (in_array($event->command, ['serve', 'octane:start'], true)) {
                 $this->app->make(MovieCsvImporter::class)->read(config()->string('movies.csv_path'));
             }
         });

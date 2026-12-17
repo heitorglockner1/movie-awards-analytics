@@ -1,0 +1,11 @@
+.git
+.claude
+.env
+.env.*
+.mcp.json
+*.pdf
+vendor
+bootstrap/cache/*.php
+storage/logs/*.log
+tests
+docs

@@ -1,0 +1,10 @@
+services:
+  app:
+    build: .
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    environment:
+      MOVIES_CSV_PATH: ${MOVIES_CSV_PATH:-storage/app/Movielist.csv}
+    volumes:
+      # Permite trocar o CSV sem reconstruir a imagem.
+      - ./storage/app:/app/storage/app:ro
