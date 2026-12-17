@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests;
+
+use App\Infrastructure\InvalidMovieFileException;
+use Illuminate\Support\Facades\Process;
+use PHPUnit\Framework\Attributes\DataProvider;
+
+final class InvalidMovieFileTest extends TestCase
+{
+    #[DataProvider('invalidFiles')]
+    public function test_application_does_not_boot_with_an_invalid_file(string $fixture, string $message): void
+    {
+        $this->expectException(InvalidMovieFileException::class);
+        $this->expectExceptionMessage($message);
+
+        $this->bootWith($fixture);
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function invalidFiles(): array
+    {
+        return [
+            'missing file' => ['does-not-exist.csv', 'arquivo CSV inexistente'],
+            'header missing column' => ['header-missing-column.csv', 'linha 1: cabeçalho sem as colunas: winner'],
+            'non numeric year' => ['non-numeric-year.csv', "linha 3: ano inválido 'abc'"],
+            'missing columns' => ['missing-columns.csv', 'linha 2: colunas faltando'],
+            'extra columns' => ['extra-columns.csv', 'linha 2: colunas a mais'],
+            'empty title' => ['empty-title.csv', "linha 2: campo 'title' vazio"],
+            'empty studios' => ['empty-studios.csv', "linha 2: campo 'studios' vazio"],
+            'empty producers' => ['empty-producers.csv', "linha 2: campo 'producers' vazio"],
+            'only separators as producers' => ['producers-with-only-separators.csv', 'linha 2: nenhum produtor'],
+        ];
+    }
+
+    public function test_serve_command_aborts_before_starting_the_server(): void
+    {
+        // Processo real: em testes o Laravel não dispara os eventos de console.
+        $result = Process::path(base_path())
+            ->env(['APP_ENV' => 'local', 'MOVIES_CSV_PATH' => 'tests/fixtures/non-numeric-year.csv'])
+            ->timeout(30)
+            ->run([PHP_BINARY, 'artisan', 'serve', '--port=8799']);
+
+        $this->assertTrue($result->failed());
+        $this->assertStringContainsString("linha 3: ano inválido 'abc'", $result->output().$result->errorOutput());
+    }
+}

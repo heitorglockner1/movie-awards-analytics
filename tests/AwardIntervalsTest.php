@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests;
+
+final class AwardIntervalsTest extends TestCase
+{
+    public function test_proposal_file_returns_the_expected_intervals(): void
+    {
+        $this->assertAwardIntervals([
+            'min' => [$this->entry('Joel Silver', 1990, 1991)],
+            'max' => [$this->entry('Matthew Vaughn', 2002, 2015)],
+        ]);
+    }
+
+    public function test_tied_producers_are_all_listed_by_previous_win_then_name(): void
+    {
+        $this->bootWith('tied-producers-in-min-and-max.csv');
+
+        $this->assertAwardIntervals([
+            'min' => [
+                $this->entry('Bob', 1980, 1981),
+                $this->entry('amy', 1990, 1991),
+                $this->entry('Zed', 1990, 1991),
+                $this->entry('Cat', 2010, 2011),
+            ],
+            'max' => [
+                $this->entry('Dan', 1970, 1980),
+                $this->entry('Cat', 2000, 2010),
+            ],
+        ]);
+    }
+
+    public function test_two_wins_in_the_same_year_give_interval_zero(): void
+    {
+        $this->bootWith('two-wins-in-the-same-year.csv');
+
+        $this->assertAwardIntervals([
+            'min' => [$this->entry('Ana', 1990, 1990)],
+            'max' => [$this->entry('Ana', 1990, 1995)],
+        ]);
+    }
+
+    public function test_no_producer_with_two_wins_returns_empty_lists(): void
+    {
+        $this->bootWith('no-producer-with-two-wins.csv');
+
+        $this->assertAwardIntervals(['min' => [], 'max' => []]);
+    }
+
+    public function test_name_variations_are_merged_and_every_separator_is_split(): void
+    {
+        $this->bootWith('name-variations-and-separators.csv');
+
+        $this->assertAwardIntervals([
+            'min' => [
+                $this->entry('José Silva', 1990, 1992),
+                $this->entry('Ann Anderson', 2007, 2009),
+                $this->entry('Bo', 2007, 2009),
+            ],
+            'max' => [$this->entry('José Silva', 1992, 2000)],
+        ]);
+    }
+
+    public function test_bom_crlf_blank_lines_and_empty_extra_columns_are_accepted(): void
+    {
+        $this->bootWith('bom-crlf-and-blank-lines.csv');
+
+        $this->assertAwardIntervals([
+            'min' => [$this->entry('Ann', 1990, 1993)],
+            'max' => [$this->entry('Ann', 1990, 1993)],
+        ]);
+    }
+
+    public function test_windows_1252_file_is_converted_to_utf8(): void
+    {
+        $this->bootWith('windows-1252-encoding.csv');
+
+        $this->assertAwardIntervals([
+            'min' => [$this->entry('José', 1990, 1994)],
+            'max' => [$this->entry('José', 1990, 1994)],
+        ]);
+    }
+}
