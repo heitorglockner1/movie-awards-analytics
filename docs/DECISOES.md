@@ -1,0 +1,172 @@
+# Decisões de projeto: API Golden Raspberry Awards
+
+Registro das decisões de arquitetura deste projeto, discutidas com um agente de IA (Claude Code) antes da implementação. Cada seção traz o contexto, as decisões tomadas e o motivo de cada uma.
+
+## Andamento
+
+| # | Tema | Status |
+|---|------|--------|
+| 1 | Stack e ciclo de vida do banco em memória | Decidido |
+| 2 | Camadas e responsabilidades | Decidido |
+| 3 | Regra de negócio e casos de borda | Decidido |
+| 4 | API no nível 2 de Richardson | Decidido |
+| 5 | Testes de integração | Decidido |
+| 6 | Uso de IA e registro das interações | Decidido |
+| 7 | README, repositório e commits | Decidido |
+| 8 | Padrões de projeto e boas práticas de código | Decidido |
+
+## 1. Stack e ciclo de vida do banco em memória
+
+**Contexto.** A especificação pede banco em memória, com SGBD embarcado, populado a partir do CSV ao iniciar a aplicação e sem instalação externa. Em plataformas de processo persistente, como a JVM, a aplicação sobe uma vez e o banco continua vivo entre requisições. No PHP, com PHP-FPM ou `php artisan serve`, cada requisição inicia e encerra a aplicação: um SQLite `:memory:` populado numa requisição não existe na seguinte.
+
+**Decisões.**
+
+- **Framework: Laravel.** Escolhi o Laravel por ser o framework com que tenho mais familiaridade: preferi não introduzir ferramenta nova.
+- **Carga do CSV: no boot da aplicação, com dois modos de execução.**
+  - `php artisan serve`: o boot roda a cada requisição, então o CSV é lido a cada chamada. Não exige nada além do PHP.
+  - Laravel Octane com FrankenPHP, via Docker: o boot roda uma vez por worker e o CSV é lido uma vez, como numa aplicação de processo persistente.
+  - O código de carga é o mesmo nos dois modos; muda só o servidor.
+  - Motivo: a especificação pede a leitura do CSV ao iniciar a aplicação, e com o Octane a aplicação inicia uma vez, como numa plataforma de processo persistente. Há também o desempenho: sem servidor persistente, o custo da carga se repete em toda requisição e cresce com o tamanho do arquivo. O modo `artisan serve` continua disponível para quem não tiver Docker.
+  - Escopo trazido por essa decisão: Dockerfile com FrankenPHP e Octane; script que sobe o container e chama o endpoint várias vezes (seção 5); confirmar que a conexão SQLite em memória sobrevive entre requisições no Octane.
+- **Caminho do CSV: configurável.** O código lê `config('movies.csv_path')`, que vem da variável de ambiente `MOVIES_CSV_PATH`; o padrão é o arquivo padrão. Motivo: outros arquivos serão usados, e trocar o CSV não deve exigir alteração de código nem rebuild da imagem Docker. Os testes de integração usam o mesmo mecanismo para carregar cenários próprios.
+
+
+## 2. Camadas e responsabilidades
+
+**Contexto.** O projeto tem um único endpoint. Colocar tudo no controller mistura responsabilidades; criar uma interface para cada classe seria desproporcional ao tamanho do problema.
+
+**Decisões.**
+
+- **Organização: hexagonal leve.**
+
+  ```
+  app/Domain/          regra de negócio pura (cálculo dos intervalos) e objetos de resultado
+  app/Application/     caso de uso e interface do repositório (porta)
+  app/Infrastructure/  importador do CSV e repositório com banco (adaptadores)
+  app/Http/            controller e formatação da resposta
+  ```
+
+  Existe uma única interface, a do repositório, porque ela é a fronteira com o banco; as demais classes são concretas. Motivo: já uso essa organização em projeto próprio; aqui ela mantém a regra de negócio independente do Laravel e deixa explícita a fronteira com o banco.
+- **Modelo de dados: `movies`, `producers` e `movie_producer`.** Motivo: filmes e produtores têm relacionamento N para N, e as três tabelas tornam simples associar vários produtores a vários filmes. A separação dos nomes ("A, B and C") acontece uma única vez, na importação. Estúdios ficam como texto em `movies`, porque nenhum endpoint consulta estúdio.
+- **Cálculo dos intervalos: classe PHP pura, no `Domain`.** O repositório entrega as vitórias (produtor e ano) sem garantia de ordem; a calculadora agrupa por produtor, ordena os anos de cada um e calcula os intervalos. Motivo: mantém a regra de negócio fora da infraestrutura, coerente com a organização hexagonal, e legível numa revisão. O resultado não depende da ordem em que o banco devolve os dados, pelo mesmo raciocínio da ordem das entradas (seção 4). Calcular no SQL com `LAG()` levaria a regra para dentro da query e prenderia o código ao dialeto do SQLite.
+
+## 3. Regra de negócio e casos de borda
+
+**Contexto.** Outros conjuntos de dados serão usados, então o resultado precisa estar correto em cenários que o CSV padrão não cobre.
+
+**Leituras da especificação.**
+
+- "Prêmios consecutivos" são vitórias vizinhas na linha do tempo do produtor: vitórias em 1990, 1995 e 2000 geram dois intervalos (5 e 5), nunca 10.
+- Em caso de empate, todos os produtores com o menor (ou maior) intervalo entram na lista.
+- Cada entrada da resposta é um par de vitórias, não um produtor: o mesmo produtor pode aparecer em `min` e em `max`, ou mais de uma vez na mesma lista.
+- Produtor com uma única vitória não tem intervalo e não entra no resultado.
+
+**Decisões.**
+
+- **Duas vitórias do mesmo produtor no mesmo ano: intervalo 0.** Motivo: a especificação fala em prêmios, e dois prêmios no mesmo ano são os dois prêmios obtidos mais rápido. Ignorar a repetição descartaria um prêmio sem aviso.
+- **Identidade do produtor: comparação tolerante.** Dois nomes são o mesmo produtor quando coincidem depois de remover espaços das pontas, reduzir espaços repetidos a um e ignorar maiúsculas e minúsculas. Acentos são mantidos, porque "José" e "Jose" podem ser pessoas diferentes. A tabela `producers` guarda o nome normalizado com índice único, e a resposta mostra o nome na forma em que apareceu primeiro. Motivo: com comparação exata, uma variação de digitação criaria um segundo produtor, dividiria as vitórias entre os dois e produziria um intervalo errado sem nenhum aviso.
+- **Nenhum produtor com duas vitórias: `200` com listas vazias** (`{"min": [], "max": []}`). Motivo: o retorno fica estável, com o mesmo formato em qualquer cenário. `404` indicaria que o recurso não existe, e `204` obrigaria quem chama a tratar uma resposta sem corpo.
+- **CSV com problema: a aplicação não sobe, e a mensagem aponta a linha e o motivo** (por exemplo, "linha 37: ano inválido 'abc'"). Valem como erro: arquivo inexistente, cabeçalho sem as colunas esperadas, ano não numérico e linha com colunas faltando. Motivo: o que mais importa é a precisão do resultado, e pular uma linha de vencedor mudaria o resultado sem aviso. É também a regra mais simples de explicar. Num sistema em produção com importações grandes, a alternativa seria pular a linha ruim e expor um relatório das linhas rejeitadas.
+- **O que não é erro.** Linhas em branco são ignoradas, o BOM no início do arquivo é removido, a quebra de linha CRLF é aceita, e `winner` conta como vencedor quando vale `yes`, sem diferenciar maiúsculas e minúsculas e sem considerar espaços nas pontas; qualquer outro valor, inclusive vazio, conta como não vencedor.
+
+## 4. API no nível 2 de Richardson
+
+**Contexto.** O nível 2 exige recursos identificados por URI, verbos HTTP usados com seu significado e códigos de status corretos. O nível 3 (links na resposta) não é pedido.
+
+**Decisões.**
+
+- **Endpoints: só o de intervalos, mais o health check que o Laravel já oferece (`/up`).** Motivo: a melhor estrutura possível dentro do escopo esperado. O único requisito de API é o dos intervalos, e cada endpoint a mais é mais código para revisar e testar. O `/up` não custa nada, indica se a aplicação subiu com o CSV carregado (a importação falha na subida) e é usado pelo teste do modo Octane para saber quando o container está pronto. A listagem de filmes fica registrada no README como fora de escopo.
+- **URL: `GET /api/v1/producers/award-intervals`.** O recurso são os intervalos entre prêmios dos produtores. Motivo da versão na URL: custa uma linha, e o contrato da resposta foi definido externamente; uma mudança futura vira `v2` sem quebrar quem usa a `v1`.
+- **Erros: sempre em JSON nas rotas sob `/api`.** O Laravel já responde 404 para rota inexistente e 405 para verbo não suportado; por padrão, em JSON só quando o cliente envia `Accept: application/json`, e em HTML nos demais casos. A aplicação usa o `shouldRenderJsonWhen`, recurso documentado do framework, para responder JSON em qualquer erro sob `/api`. Motivo: quem usa tende a testar com `curl` ou pelo navegador, sem esse cabeçalho, e uma API que devolve página HTML de erro passa a impressão de não tratar erros.
+- **Documentação: `openapi.yaml` escrito à mão, servido com Swagger UI.** O contrato da resposta foi definido pela especificação, e o arquivo é a cópia fiel dele (abordagem contract-first). Motivo: gerar a documentação por anotações no código, como no L5-Swagger, deixa os controllers carregados de atributos, muitas vezes maiores que o próprio código. Um teste de integração valida a resposta real contra o `openapi.yaml`, o que impede que o contrato e o código divirjam.
+- **Ordem das entradas: explícita no domínio, cronológica.** Dentro de `min` e de `max`, as entradas saem por `previousWin` e, no empate, pelo nome do produtor. Motivo: a ordem dos empates é regra de negócio, então fica no domínio, documentada e verificada pelos testes, em vez de depender do `ORDER BY` da query e da forma como o banco compara textos. A ordem cronológica foi escolhida porque um intervalo é uma medida de tempo.
+- **Corpo dos erros: padrão do Laravel, `{"message": "..."}`.** Motivo: é o formato que o framework já produz ao renderizar erros em JSON; o formato do RFC 9457 exigiria tratamento próprio, com ganho pequeno neste escopo.
+- **Swagger UI em `/docs`, carregado por CDN com versão fixa.** Fica fora de `/api`, onde todas as respostas são JSON. Motivo: dispensa Node e etapa de build no projeto. Em troca, a página exige acesso à internet no navegador de quem a abre.
+
+## 5. Testes de integração
+
+**Contexto.** A especificação pede somente testes de integração, que garantam que os dados obtidos correspondem aos fornecidos. Outros arquivos também serão usados.
+
+**Decisões.**
+
+- **Cenários: um arquivo CSV por cenário, em `tests/fixtures/`.** O teste principal usa o CSV padrão; cada caso de borda (empate, duas vitórias no mesmo ano, nenhum vencedor, CSV inválido etc.) tem um arquivo próprio, com nome que descreve o cenário. Motivo: o teste fica curto e focado na verificação, e os dados ficam no mesmo formato dos arquivos reais. Como o CSV não aceita comentários, o nome do arquivo e o nome do teste explicam o cenário.
+- **Modo Octane: script de verificação, executado também no CI.** O `scripts/smoke-octane.sh` sobe o container, espera o `/up` responder, chama o endpoint cinco vezes, confere que todas as respostas trazem o resultado esperado com o CSV padrão e derruba o container. O mesmo script roda no GitHub Actions, junto com a suíte do PHPUnit, a cada push. Motivo: os testes do PHPUnit rodam dentro do mesmo processo e não passam pelo Octane; só um teste contra o container real prova que o banco em memória continua populado entre requisições. Um teste do PHPUnit dependente de um container já em execução seria pulado em silêncio quando o container não estivesse no ar.
+- **Cobertura: mínimo de 90% das linhas em `app/`, verificado no CI** (`php artisan test --coverage --min=90`, com PCOV). Rodar os testes localmente não exige driver de cobertura. Regra que vem antes do número: nenhum teste existe só para cobrir linhas. Cada teste corresponde a um cenário ou a uma decisão deste documento. Uma linha que só seria coberta por um teste artificial é código a remover, ou fica descoberta com justificativa. Motivo do número: com testes só de integração num projeto pequeno, 90% deixa folga apenas para código defensivo e acusa um cenário inteiro esquecido, o que 80% deixaria passar.
+- **Framework de teste: PHPUnit.** Motivo: é o framework com que tenho experiência e é conhecido por qualquer revisor PHP; o Pest seria ferramenta nova, pelo mesmo critério da escolha do Laravel.
+
+## 6. Uso de IA e registro das interações
+
+**Contexto.** O projeto é desenvolvido com IA, e o repositório deve conter um registro das interações com o agente.
+
+**Decisões.**
+
+- **Registro: curado em `docs/ai/`, com os históricos brutos anexos.** O `docs/ai/README.md` é a porta de entrada: os prompts principais de cada fase (design, implementação, testes, revisão), o que a IA propôs, o que foi decidido e onde a proposta da IA foi corrigida. Os históricos das sessões de implementação ficam anexos, filtrados: saem o contexto injetado pelo ambiente (dados da conta, instruções globais, lista de skills e conectores) e o raciocínio interno da IA, e dados pessoais que apareçam no restante são substituídos. Uma checagem falha se sobrar algum termo de uma lista mantida fora do repositório, o resultado passa pela minha revisão antes de ser publicado, e o `docs/ai/README.md` declara o que foi filtrado. Para isso, a implementação acontece em sessões abertas na pasta do projeto. Motivo da remoção: o repositório é público, e de forma alguma deve liberar qualquer dado pessoal ou de outros projetos. A sessão de design não é anexada crua, porque rodou num ambiente de trabalho pessoal, com informações alheias ao projeto; ela está representada por este documento. Motivo: o registro curado mostra o uso crítico da IA de forma legível, e os históricos brutos comprovam que ele corresponde ao que aconteceu.
+- **`CLAUDE.md` no repositório.** Instruções do projeto para o agente, derivadas deste documento: o domínio não depende do Laravel, só há testes de integração, o contrato está no `openapi.yaml`, entre outras. Motivo: a IA trabalha guiada por regras explícitas do projeto, e não por pedidos soltos. Minhas preferências de trabalho com o agente ficam fora do arquivo, porque são preferências minhas, e não regras do projeto.
+- **Comparação com outra IA.** Uma proposta de endpoints gerada pelo ChatGPT fica em `docs/ai/`, com a análise do que foi aproveitado (ausência do envelope `data`, tabela de cenários de teste, health check) e do que foi recusado (endpoint de listagem fora do escopo, estúdios como array). Motivo: mostra o uso de mais de uma ferramenta com avaliação crítica das respostas.
+- **Revisão de código pela IA, registrada.** Ao final da implementação, a IA revisa o código com o `/code-review` do Claude Code (opcionalmente seguido do `/simplify`), e o registro traz cada apontamento com a decisão tomada (aceito ou recusado) e o motivo. Motivo: valem os critérios de uma revisão de código tradicional, e o registro mostra esse ciclo aplicado ao próprio projeto.
+- **Laravel Boost como dependência de desenvolvimento.** Pacote oficial do Laravel para agentes de IA: servidor MCP, diretrizes e skills carregadas sob demanda. O agente consulta a documentação da versão instalada do Laravel e enxerga rotas, schema e logs do projeto. Motivo: reduz o risco de a IA usar APIs de outra versão do framework e segue o padrão do próprio Laravel. O Boost é instalado antes de o `CLAUDE.md` receber as regras do projeto; as diretrizes dele refletem o Laravel tradicional, e onde conflitarem com este documento (organização hexagonal, models só em `Infrastructure`), este documento prevalece. Cada conflito resolvido é registrado em `docs/ai/`.
+- Skills da comunidade (testes com Pest, clean architecture voltada a Symfony e similares) ficaram de fora: conflitam com decisões já tomadas, e instruções de terceiros executadas pelo agente exigiriam auditoria completa antes do uso.
+- Uma skill própria (gerar cenário de teste) foi considerada e ficou de fora, para manter o foco no escopo do projeto.
+
+## 7. README, repositório e commits
+
+**Decisões.**
+
+- **Idioma: código e commits em inglês; documentação em português.** Classes, métodos, funções, variáveis e mensagens de commit em inglês, assim como os campos do contrato JSON e os prefixos dos commits. README, este documento e `docs/ai/` em português, para quem lê.
+- **Commits pequenos, no padrão Conventional Commits** (`feat:`, `test:`, `docs:` etc.), um passo por commit. Motivo: o histórico mostra a ordem do trabalho (decisões, domínio, importação, API, testes, Docker, CI) e facilita a revisão.
+- **Versões: a versão estável mais recente do Laravel compatível com PHP 8.3, e PHP 8.3 na imagem Docker.** Motivo: o modo `artisan serve` precisa rodar no ambiente de quem usa, e exigir uma versão de PHP muito recente dificultaria isso. As versões exatas são confirmadas na criação do projeto.
+- **Autor dos commits: meu e-mail atual.** É a única exceção à regra de não publicar dados pessoais (seção 6): o endereço fica público no histórico do repositório.
+- **O PDF da especificação não entra no repositório.**
+- **CI no GitHub Actions**, rodando a suíte do PHPUnit e o script do modo Octane a cada push (ver seção 5).
+
+## 8. Padrões de projeto e boas práticas de código
+
+**Contexto.** Só entra padrão que resolve um problema que este projeto tem.
+
+**Decisões.**
+
+- **Padrões adotados.**
+
+  ```
+  Http            AwardIntervalsController (ação única) ──► AwardIntervalsResource
+                           │
+  Application     GetProducerAwardIntervals (caso de uso)
+                           │ depende da interface
+                  WinningProducerRepository (porta)
+                           ▲ implementada por
+  Infrastructure  EloquentWinningProducerRepository (adaptador) · MovieCsvImporter
+  Domain          AwardIntervalCalculator · ProducerWin · AwardInterval · ProducerName
+  ```
+
+  | Padrão | Papel no projeto |
+  |---|---|
+  | Repository (porta e adaptador) | O caso de uso obtém as vitórias por uma interface, sem conhecer o banco |
+  | Use Case | Uma classe por ação do sistema, com um único método público |
+  | Value Object | `ProducerWin`, `AwardInterval` e `ProducerName` são imutáveis e não aceitam estado inválido |
+  | Single Action Controller | O controller tem só `__invoke` e delega ao caso de uso |
+  | API Resource | Transforma o resultado no JSON do contrato, sem o envelope `data` |
+  | Injeção de dependência | Dependências recebidas pelo construtor; o container do Laravel liga a interface à implementação |
+
+- **Fora de propósito.**
+  - Facades e helpers do Laravel (`DB::`, `config()`) em `Domain` e `Application`: escondem dependências. São permitidos apenas em `Infrastructure` e `Http`.
+  - Classes base genéricas (`BaseRepository`, `BaseService`): abstração sem um segundo uso que a justifique.
+  - CQRS, eventos de domínio, Specification, Strategy e Factory: nenhum resolve um problema presente neste projeto.
+
+- **Convenções de código PHP.**
+  - `declare(strict_types=1);` em todos os arquivos: o PHP recusa tipos errados em vez de convertê-los em silêncio.
+  - Classes `final` por padrão: herança só onde foi planejada. Como há apenas testes de integração, não há mocks que dependam de herança.
+  - Value Objects como `final readonly class`: imutáveis por garantia da linguagem.
+  - Tipos declarados em parâmetros, retornos e propriedades; arrays documentados com PHPDoc (`list<AwardInterval>`).
+  - Construtores nomeados nos Value Objects, como `AwardInterval::between($previousWin, $followingWin)`, que calcula o intervalo e garante a ordem dos anos.
+  - Exceções específicas, como `InvalidMovieFileException` com número da linha e motivo, em vez de `Exception` genérica.
+  - Constantes para nomes de colunas, separador e valor de vencedor do CSV, concentradas no importador.
+  - Comentários apenas para explicar o porquê; nada de comentário que repete o código ou docblock que repete tipo declarado.
+  - Retorno antecipado em vez de `if/else` aninhado.
+
+- **Ferramentas de qualidade, executadas no CI e bloqueantes.**
+  - Laravel Pint: formatação no padrão do Laravel, aplicando também `declare_strict_types` e `final_class`, para que as convenções acima não dependam de memória.
+  - Larastan (PHPStan com suporte ao Laravel), nível 8 ou superior e sem baseline: num projeto novo, uma lista de erros ignorados esconderia problemas em vez de resolvê-los.
+  - Deptrac: verifica a arquitetura. `Domain` não depende de nenhuma outra camada nem do Laravel; `Application` depende apenas de `Domain`. A independência da regra de negócio passa a ser verificada, e não apenas declarada. É análise estática, não teste.
+
+- **Persistência: Eloquent, com inserção em massa na importação.** Os models `Movie` e `Producer` declaram a relação `belongsToMany`; a leitura usa o Eloquent com eager loading. Na importação, os registros são inseridos em blocos (`Movie::insert(...)`) dentro de uma transação, em vez de linha a linha com `firstOrCreate`, que geraria centenas de queries a cada requisição no modo `artisan serve`. Os models existem apenas em `Infrastructure`: pela porta do repositório só passam objetos do domínio (`ProducerWin`), e o Deptrac impede que um model chegue ao `Application` ou ao `Domain`. Motivo: os models documentam a estrutura dos dados e tornam o adaptador mais legível que o Query Builder, e a inserção em massa evita o custo da importação linha a linha. A escolha é reversível: trocar o Eloquent pelo Query Builder alteraria só o adaptador. O tempo da importação será medido na implementação.
+- **Identidade do produtor no domínio: Value Object `ProducerName`.** O importador faz duas coisas de natureza diferente: separar "A, B and C" em nomes, que é formato do CSV e fica na infraestrutura, e decidir quando dois nomes são o mesmo produtor (seção 3), que é regra de negócio. Essa segunda regra fica no `ProducerName`: `value()` devolve o nome para exibição, e `identityKey()` devolve a forma normalizada usada na comparação e no índice único. Motivo: a regra de identidade ganha nome e lugar no domínio, coerente com a organização hexagonal; é coberta pelo cenário de integração com variações do mesmo nome.
