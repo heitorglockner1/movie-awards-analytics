@@ -7,5 +7,6 @@ parameters:
         - app
         - bootstrap/app.php
         - config
+        - routes
         - database
         - tests

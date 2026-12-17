@@ -8,7 +8,11 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
-    ->withRouting(health: '/up')
+    ->withRouting(
+        api: __DIR__.'/../routes/api.php',
+        health: '/up',
+        then: fn () => require __DIR__.'/../routes/docs.php',
+    )
     // Sem esta chamada o kernel fica sem os middlewares padrão do framework.
     ->withMiddleware(function (Middleware $middleware): void {})
     ->withExceptions(function (Exceptions $exceptions): void {

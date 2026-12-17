@@ -1,0 +1,61 @@
+openapi: 3.1.0
+info:
+  title: API Golden Raspberry Awards
+  version: 1.0.0
+  description: Intervalos entre os prêmios de Pior Filme por produtor.
+paths:
+  /api/v1/producers/award-intervals:
+    get:
+      summary: Produtores com o menor e o maior intervalo entre prêmios consecutivos
+      description: >-
+        Cada entrada é um par de vitórias consecutivas. Empates entram todos, ordenados por `previousWin`
+        e pelo nome do produtor.
+      responses:
+        '200':
+          description: Listas vazias quando nenhum produtor tem duas vitórias.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AwardIntervals'
+        '500':
+          description: O CSV deixou de ser válido depois que a aplicação subiu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    AwardIntervals:
+      type: object
+      additionalProperties: false
+      required: [min, max]
+      properties:
+        min:
+          type: array
+          items:
+            $ref: '#/components/schemas/AwardInterval'
+        max:
+          type: array
+          items:
+            $ref: '#/components/schemas/AwardInterval'
+    AwardInterval:
+      type: object
+      additionalProperties: false
+      required: [producer, interval, previousWin, followingWin]
+      properties:
+        producer:
+          type: string
+          minLength: 1
+        interval:
+          type: integer
+          minimum: 0
+        previousWin:
+          type: integer
+        followingWin:
+          type: integer
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
