@@ -4,12 +4,40 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use ErrorException;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Bootstrap\HandleExceptions;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Spectator\Spectator;
 
 abstract class TestCase extends BaseTestCase
 {
     protected const ENDPOINT = '/api/v1/producers/award-intervals';
+
+    public function createApplication(): Application
+    {
+        /** @var Application $app */
+        $app = require Application::inferBasePath().'/bootstrap/app.php';
+
+        // Antes do boot, para alcançar também a carga do CSV.
+        $app->afterBootstrapping(HandleExceptions::class, $this->throwOnDeprecations(...));
+        $app->make(Kernel::class)->bootstrap();
+
+        return $app;
+    }
+
+    // O Laravel descarta deprecations nos testes, e o PHPUnit não chega a vê-las.
+    private function throwOnDeprecations(): void
+    {
+        $previous = set_error_handler(function (int $level, string $message, string $file, int $line) use (&$previous): bool {
+            if ($level === E_DEPRECATED || $level === E_USER_DEPRECATED) {
+                throw new ErrorException($message, 0, $level, $file, $line);
+            }
+
+            return $previous !== null && $previous($level, $message, $file, $line) !== false;
+        });
+    }
 
     protected function setUp(): void
     {
