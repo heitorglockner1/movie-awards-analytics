@@ -2,6 +2,8 @@
 
 `/code-review high` do Claude Code sobre o projeto, rodado em 2026-12-17. A revisão foi só por leitura; os itens 1 a 3 foram reproduzidos antes da decisão.
 
+Nas duas rodadas, as decisões são do autor; parte dos motivos foi redigida pela IA e aprovada por ele.
+
 | # | Apontamento | Decisão | Motivo |
 |---|---|---|---|
 | 1 | Aspa sem fechamento faz linhas sumirem sem erro | Aceito: campo com quebra de linha é erro | As linhas seguintes somem e o resultado sai errado |

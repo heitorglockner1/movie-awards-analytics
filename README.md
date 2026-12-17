@@ -1,12 +1,20 @@
-# API Golden Raspberry Awards
+# Movie Awards Analytics
 
-API REST que lê o CSV de indicados e vencedores da categoria Pior Filme e devolve os produtores com o menor e o maior intervalo entre prêmios consecutivos. O arquivo é carregado num SQLite em memória quando a aplicação sobe.
+API REST que lê o CSV de indicados e vencedores da categoria Pior Filme do Golden Raspberry Awards e devolve os produtores com o menor e o maior intervalo entre prêmios consecutivos.
+
+## Stack
+
+- PHP 8.3 e Laravel 13, com o CSV carregado num SQLite em memória quando a aplicação sobe.
+- Dois modos de execução com o mesmo código: `php artisan serve` e Laravel Octane com FrankenPHP (Docker Compose).
+- Regra de negócio isolada em `app/Domain`, sem dependência do framework, com as camadas verificadas pelo Deptrac.
+- Contrato OpenAPI 3.1 escrito à mão e validado contra a resposta real nos testes.
+- Testes de integração com PHPUnit, Pint, Larastan no nível máximo e CI no GitHub Actions.
 
 ## Como executar
 
 ### Com Docker (recomendado)
 
-Precisa apenas de Docker com o Compose. A aplicação roda no Laravel Octane com FrankenPHP e lê o CSV uma vez por worker.
+Precisa apenas de Docker com o Compose. O CSV é lido uma vez por worker.
 
 ```bash
 docker compose up --build
@@ -16,7 +24,7 @@ Se a porta 8000 estiver ocupada: `APP_PORT=8080 docker compose up --build`.
 
 ### Sem Docker
 
-Precisa de PHP 8.3 ou superior, com a extensão `pdo_sqlite`, e do Composer.
+Precisa de PHP 8.3 ou superior, com as extensões `mbstring`, `pdo_sqlite` e `xml` (no Debian e no Ubuntu, os pacotes `php-cli`, `php-mbstring`, `php-sqlite3` e `php-xml`), do Composer 2 e do `unzip`.
 
 ```bash
 composer install
@@ -31,7 +39,7 @@ Não é preciso criar `.env`, chave de aplicação nem banco. Neste modo o PHP i
 curl http://127.0.0.1:8000/api/v1/producers/award-intervals
 ```
 
-Resposta para o arquivo padrão:
+Resposta para o CSV incluído:
 
 ```json
 {
@@ -78,6 +86,11 @@ A aplicação **não sobe** e informa a linha e o motivo quando: o arquivo não 
 
 São aceitos: linhas em branco, BOM, quebra de linha CRLF e arquivos em Windows-1252, como os salvos pelo Excel. Um arquivo que misture UTF-8 e Windows-1252 é recusado quando a mistura é detectável: salve-o em UTF-8. Os limites da detecção estão em [docs/DECISOES.md](docs/DECISOES.md).
 
+### Se o arquivo ficar inválido com a aplicação no ar
+
+- **`artisan serve`:** como o arquivo é relido a cada requisição, todas as rotas, inclusive `/up` e `/docs`, passam a responder 500 (a API, com `{"message": "Server Error"}`). A linha e o motivo vão para `storage/logs/laravel.log`, e corrigir o arquivo basta.
+- **Docker:** a aplicação continua com a cópia anterior. No reinício seguinte o container encerra, e o motivo aparece em `docker compose logs`.
+
 ## Regras do cálculo
 
 - O intervalo é medido entre vitórias consecutivas do mesmo produtor; quem tem uma única vitória não entra.
@@ -97,8 +110,10 @@ vendor/bin/phpunit           # testes
 vendor/bin/pint --test       # formatação
 vendor/bin/phpstan analyse   # análise estática
 vendor/bin/deptrac analyse   # dependências entre camadas
-scripts/smoke-octane.sh      # sobe o container e chama a API cinco vezes
+scripts/smoke-octane.sh      # testa o container real
 ```
+
+O `smoke-octane.sh` sobe o container, chama a API cinco vezes, troca o CSV, confere que a resposta não muda antes do reinício e que reflete o novo arquivo depois dele, e derruba o container. Ele usa uma cópia do CSV.
 
 A cobertura mínima de 90% em `app/` é verificada no CI (`php artisan test --coverage --min=90`, que exige PCOV). O que fica descoberto são principalmente guardas do domínio que nenhum CSV consegue disparar; não há teste escrito só para cobrir linhas.
 
@@ -117,11 +132,11 @@ app/Http/Controllers/  controller
 app/Http/Resources/    formato da resposta
 ```
 
-## Fora de escopo
+## Escopo
 
-Listagem de filmes e qualquer outro endpoint: o único requisito de API é o dos intervalos.
+A aplicação responde a uma pergunta: quais produtores têm o menor e o maior intervalo entre prêmios consecutivos. Listagem de filmes e outros endpoints ficam de fora, porque não contribuem para essa resposta e aumentariam o que há para manter.
 
 ## Decisões e uso de IA
 
 - [docs/DECISOES.md](docs/DECISOES.md): as decisões de projeto e seus motivos.
-- [docs/ai/](docs/ai/): registro do uso de IA.
+- [docs/ai/](docs/ai/): como a IA foi usada, com históricos filtrados das sessões.

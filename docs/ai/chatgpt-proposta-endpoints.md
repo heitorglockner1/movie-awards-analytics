@@ -1,6 +1,6 @@
-# Proposta de endpoints
+# Proposta de endpoints gerada pelo ChatGPT
 
-## Proposta de endpoints e justificativas técnicas
+> Texto gerado pelo ChatGPT a partir da especificação do projeto e usado como comparação no design. As referências de origem foram generalizadas.
 
 ## 1. Contexto e objetivo
 
@@ -266,7 +266,7 @@ A importação deve ocorrer antes de a aplicação estar pronta para atender às
 
 ## 7. Cenários de testes de integração
 
-A especificação solicita **somente testes de integração**. Eles devem verificar se os dados retornados correspondem aos fornecidos. Além disso, a especificação informa que outros conjuntos de dados serão utilizados no uso da API.
+A especificação solicita **somente testes de integração**. Eles devem verificar se os dados retornados correspondem aos fornecidos. Além disso, a especificação informa que outros conjuntos de dados serão utilizados.
 
 | Cenário | Comportamento esperado |
 |---|---|
@@ -329,8 +329,5 @@ O arquivo CSV não foi disponibilizado nesta análise. Por esse motivo, os campo
 
 Implementaria prioritariamente `GET /api/v1/producers/award-intervals`, seguido de `GET /api/v1/movies`. Se houver benefício concreto e baixo custo de implementação, acrescentaria `GET /api/v1/movies/{id}` e `GET /health`.
 
-Não adicionaria autenticação, microsserviços, mensageria, cache distribuído ou abstrações arquiteturais excessivas. O diferencial da entrega deve ser a maturidade das decisões técnicas, a precisão dos resultados com diferentes conjuntos de dados, a legibilidade do código e a qualidade dos testes de integração, e não a complexidade da solução.
+Não adicionaria autenticação, microsserviços, mensageria, cache distribuído ou abstrações arquiteturais excessivas. O foco da entrega deve ser a maturidade das decisões técnicas, a precisão dos resultados com diferentes conjuntos de dados, a legibilidade do código e a qualidade dos testes de integração, e não a complexidade da solução.
 
-## Referência
-
-Especificação do projeto.

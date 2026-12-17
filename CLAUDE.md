@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-API que lê o CSV de indicados e vencedores de Pior Filme (Golden Raspberry Awards) e devolve os produtores com o menor e o maior intervalo entre prêmios consecutivos. Outros CSVs serão usados: o resultado precisa estar certo para qualquer entrada.
+API que lê o CSV de indicados e vencedores de Pior Filme (Golden Raspberry Awards) e devolve os produtores com o menor e o maior intervalo entre prêmios consecutivos. O resultado precisa estar certo para qualquer CSV no formato esperado, e não só para o incluído.
 
 As regras abaixo derivam de `docs/DECISOES.md`, que traz os motivos. Em caso de divergência, vale o `DECISOES.md`, inclusive sobre as diretrizes do Laravel Boost; cada conflito resolvido é registrado em `docs/ai/`.
 
@@ -9,7 +9,7 @@ As regras abaixo derivam de `docs/DECISOES.md`, que traz os motivos. Em caso de 
 - Laravel (versão estável mais recente compatível com PHP 8.3), SQLite em memória, PHPUnit.
 - Dois modos de execução com o mesmo código de carga: `php artisan serve` e Octane com FrankenPHP (Docker, PHP 8.3).
 - No container o CSV é copiado na partida (`scripts/docker-entrypoint.sh`); os workers leem só a cópia, e a reciclagem padrão do Octane é mantida.
-- O CSV é carregado no boot. O caminho vem de `config('movies.csv_path')` (`MOVIES_CSV_PATH`); o padrão é o arquivo padrão.
+- O CSV é carregado no boot. O caminho vem de `config('movies.csv_path')` (`MOVIES_CSV_PATH`); o padrão é o CSV incluído.
 
 ## Arquitetura
 
@@ -68,7 +68,7 @@ app/Http/Resources/       AwardIntervalsResource
 - Um CSV por cenário em `tests/fixtures/`, carregado via `MOVIES_CSV_PATH`; o nome do arquivo e o do teste descrevem o cenário.
 - A resposta real é validada contra o `openapi.yaml`.
 - Cobertura mínima de 90% em `app/`, verificada no CI. Nenhum teste existe só para cobrir linhas.
-- `scripts/smoke-octane.sh` sobe o container, espera o `/up`, chama o endpoint cinco vezes e derruba o container.
+- `scripts/smoke-octane.sh` sobe o container, espera o `/up`, chama o endpoint cinco vezes, troca o CSV, confere a resposta antes e depois do `restart` e derruba o container.
 
 ## Código
 
@@ -81,7 +81,7 @@ app/Http/Resources/       AwardIntervalsResource
 ## Idioma e commits
 
 - O repositório é público: nenhum dado pessoal ou de outros projetos em arquivos, commits ou históricos de sessão. Única exceção: o e-mail do autor nos commits.
-- O PDF da especificação não é versionado.
+- A especificação original, em PDF, não é versionada.
 - Código, campos JSON e commits em inglês; documentação em português.
 - Commits pequenos, Conventional Commits, um passo por commit.
 
