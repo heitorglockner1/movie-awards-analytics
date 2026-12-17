@@ -72,6 +72,7 @@ Registro das decisões de arquitetura deste projeto, discutidas com um agente de
 - **CSV inválido no `artisan serve`: validado antes de o servidor iniciar.** Nesse modo o arquivo é lido a cada requisição, e não na partida; por isso o comando `serve` valida o CSV e aborta com a mensagem no terminal. Se o arquivo mudar depois, a requisição responde com erro. Motivo: é a única opção que cumpre as decisões anteriores nos dois modos de execução.
 - **Arquivo que não está em UTF-8: convertido de Windows-1252.** A conversão só acontece quando o conteúdo não é UTF-8 válido; é a codificação que o Excel em português costuma usar ao salvar CSV. O risco aceito é um arquivo em outra codificação sair com nomes corrompidos. Motivo: parte-se do pressuposto de que quem envia um CSV é leigo.
 - **Linha com colunas a mais: erro, com linha e motivo.** Colunas extras vazias no fim da linha são ignoradas. Motivo: o CSV deve sempre estar no formato correto, premissa adotada nas demais regras de leitura.
+- **`title`, `studios` ou `producers` vazio: erro, com linha e motivo.** `winner` vazio continua contando como não vencedor. Motivo: parte-se sempre do pressuposto de que o CSV virá com todos os dados preenchidos.
 - **O que não é erro.** Linhas em branco são ignoradas, o BOM no início do arquivo é removido, a quebra de linha CRLF é aceita, e `winner` conta como vencedor quando vale `yes`, sem diferenciar maiúsculas e minúsculas e sem considerar espaços nas pontas; qualquer outro valor, inclusive vazio, conta como não vencedor.
 
 ## 4. API no nível 2 de Richardson
