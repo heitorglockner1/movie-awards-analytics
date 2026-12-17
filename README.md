@@ -136,6 +136,10 @@ app/Http/Resources/    formato da resposta
 
 A aplicação responde a uma pergunta: quais produtores têm o menor e o maior intervalo entre prêmios consecutivos. Listagem de filmes e outros endpoints ficam de fora, porque não contribuem para essa resposta e aumentariam o que há para manter.
 
+## Licença
+
+O código está sob a licença [MIT](LICENSE). Ela não cobre os dados do CSV.
+
 ## Decisões e uso de IA
 
 - [docs/DECISOES.md](docs/DECISOES.md): as decisões de projeto e seus motivos.

@@ -136,7 +136,8 @@ Registro das decisões de arquitetura deste projeto. Cada seção traz o context
 - **Commits pequenos, no padrão Conventional Commits** (`feat:`, `test:`, `docs:` etc.), um passo por commit. Motivo: o histórico mostra a ordem do trabalho (decisões, domínio, importação, API, testes, Docker, CI) e facilita a revisão.
 - **Versões: a versão estável mais recente do Laravel compatível com PHP 8.3, e PHP 8.3 na imagem Docker.** Motivo: o modo `artisan serve` precisa rodar no ambiente de quem for executar, e exigir uma versão de PHP muito recente dificultaria isso.
 - **Esqueleto do Laravel enxuto.** Sai tudo o que o projeto não usa: rota `/` e página de boas-vindas, model `User` com factory, seeder e migrations padrão, arquivos de Node e Vite, testes de exemplo, arquivos de configuração que só repetem o padrão do framework e dependências sem uso. A aplicação roda sem `.env`; o `.env.example` existe só para o desenvolvimento, porque o Boost exige o ambiente `local`. Motivo: não faz sentido deixar lixo no projeto.
-- **Autor dos commits: meu e-mail atual.** É a única exceção à regra de não publicar dados pessoais (seção 6): o endereço fica público no histórico do repositório.
+- **Autor dos commits: meu e-mail atual.** O endereço fica público no histórico do repositório; com o nome no `LICENSE`, é a exceção à regra de não publicar dados pessoais (seção 6).
+- **Licença: MIT, em nome do autor.** Motivo: coerente com o `composer.json` e usual num portfólio. Cobre o código, e não os dados do CSV.
 - **A especificação original, em PDF, não é versionada.**
 - **O CSV que veio com ela é versionado, com a origem declarada no README.** Motivo: a aplicação roda com um comando, e o teste principal confere os dados fornecidos, como a especificação pede. O arquivo não traz licença própria.
 - **CI no GitHub Actions**, rodando a suíte do PHPUnit e o script do modo Octane a cada push (ver seção 5).

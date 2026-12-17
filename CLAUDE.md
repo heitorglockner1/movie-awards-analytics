@@ -80,7 +80,7 @@ app/Http/Resources/       AwardIntervalsResource
 
 ## Idioma e commits
 
-- O repositório é público: nenhum dado pessoal ou de outros projetos em arquivos, commits ou históricos de sessão. Única exceção: o e-mail do autor nos commits.
+- O repositório é público: nenhum dado pessoal ou de outros projetos em arquivos, commits ou históricos de sessão. Únicas exceções: o e-mail do autor nos commits e o nome do autor no `LICENSE`.
 - A especificação original, em PDF, não é versionada.
 - Código, campos JSON e commits em inglês; documentação em português.
 - Commits pequenos, Conventional Commits, um passo por commit.
