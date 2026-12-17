@@ -13,15 +13,23 @@ As regras abaixo derivam de `docs/DECISOES.md`, que traz os motivos. Em caso de 
 ## Arquitetura
 
 ```
-app/Domain/          AwardIntervalCalculator, ProducerWin, AwardInterval, ProducerName
-app/Application/     GetProducerAwardIntervals (caso de uso), WinningProducerRepository (porta)
-app/Infrastructure/  MovieCsvImporter, EloquentWinningProducerRepository, models Movie e Producer
-app/Http/            AwardIntervalsController (só __invoke), AwardIntervalsResource
+app/Domain/               AwardIntervalCalculator, AwardIntervalsResult
+app/Domain/ValueObjects/  ProducerName, ProducerWin, AwardInterval
+app/Domain/Exceptions/    InvalidProducerNameException, InvalidAwardIntervalException
+app/Actions/              GetProducerAwardIntervalsAction (caso de uso)
+app/Contracts/            WinningProducerRepository (interface do repositório)
+app/Repositories/         EloquentWinningProducerRepository
+app/Models/               Movie, Producer
+app/Imports/              MovieCsvImporter, MovieDatabaseLoader, MovieRowData
+app/Exceptions/           InvalidMovieFileException
+app/Http/Controllers/     AwardIntervalsController
+app/Http/Resources/       AwardIntervalsResource
 ```
 
-- `Domain` não depende de nenhuma outra camada nem do Laravel. `Application` depende apenas de `Domain`.
-- Facades e helpers do Laravel só em `Infrastructure` e `Http`.
-- A única interface é a do repositório. Pela porta passam só objetos do domínio; models Eloquent não saem de `Infrastructure`.
+- Estrutura e nomes no padrão do Laravel, com o tipo no nome da classe: `Controller`, `Resource`, `Action`, `Repository`, `Exception`; `Data` para DTO e `Result` para objeto de resultado. Models e Value Objects sem sufixo; Value Objects em `Domain/ValueObjects`.
+- `Domain` não depende de nenhuma outra camada nem do Laravel. `Actions` depende apenas de `Domain` e `Contracts`.
+- Facades e helpers do Laravel só em `Repositories`, `Models`, `Imports` e `Http`.
+- A única interface é a do repositório, em `Contracts`. Por ela passam só objetos do domínio; models só são usados por `Repositories` e `Imports`.
 - Não criar classes base genéricas, CQRS, eventos de domínio, Specification, Strategy ou Factory.
 - Tabelas: `movies` (estúdios como texto), `producers`, `movie_producer`.
 - Importação: inserção em blocos (`insert`) dentro de uma transação, sem `firstOrCreate` por linha. Leitura com eager loading.

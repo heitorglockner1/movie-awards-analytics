@@ -39,18 +39,28 @@ Registro das decisões de arquitetura deste projeto, discutidas com um agente de
 
 **Decisões.**
 
-- **Organização: hexagonal leve.**
+- **Organização: estrutura padrão do Laravel, com o domínio isolado.**
 
   ```
-  app/Domain/          regra de negócio pura (cálculo dos intervalos) e objetos de resultado
-  app/Application/     caso de uso e interface do repositório (porta)
-  app/Infrastructure/  importador do CSV e repositório com banco (adaptadores)
-  app/Http/            controller e formatação da resposta
+  app/Domain/               AwardIntervalCalculator, AwardIntervalsResult
+  app/Domain/ValueObjects/  ProducerName, ProducerWin, AwardInterval
+  app/Domain/Exceptions/    InvalidProducerNameException, InvalidAwardIntervalException
+  app/Actions/              GetProducerAwardIntervalsAction (caso de uso)
+  app/Contracts/            WinningProducerRepository (interface do repositório)
+  app/Repositories/         EloquentWinningProducerRepository
+  app/Models/               Movie, Producer
+  app/Imports/              MovieCsvImporter, MovieDatabaseLoader, MovieRowData
+  app/Exceptions/           InvalidMovieFileException
+  app/Http/Controllers/     AwardIntervalsController
+  app/Http/Resources/       AwardIntervalsResource
   ```
 
-  Existe uma única interface, a do repositório, porque ela é a fronteira com o banco; as demais classes são concretas. Motivo: já uso essa organização em projeto próprio; aqui ela mantém a regra de negócio independente do Laravel e deixa explícita a fronteira com o banco.
+  Existe uma única interface, a do repositório, porque ela é a fronteira com o banco; as demais classes são concretas. Ela fica em `app/Contracts`, nome que o próprio Laravel usa para as suas (`Illuminate\Contracts`), separada da implementação: assim o Deptrac consegue impedir que a action dependa do Eloquent.
+
+  Esta organização substitui a hexagonal leve (`Domain`, `Application`, `Infrastructure`, `Http`) adotada no início. Motivo: fora da estrutura padrão do framework, um desenvolvedor Laravel que pegasse o projeto ficaria perdido. A nova organização equilibra a familiaridade com o Laravel, a clareza das responsabilidades e o desacoplamento, sem adicionar complexidade: a regra de negócio continua isolada e verificada pelo Deptrac, e a interface do repositório preserva a inversão de dependências.
+- **Nomes: convenções do Laravel, com o tipo da classe no nome.** `Controller`, `Resource`, `ServiceProvider`, `Action`, `Repository` e `Exception` como sufixo; `Data` para DTOs (`MovieRowData`) e `Result` para objetos de resultado (`AwardIntervalsResult`). Models não levam sufixo, como no framework. Value Objects também não: o tipo é dado pela pasta `Domain/ValueObjects`, como acontece com `Models`, e um sufixo `ValueObject` alongaria as assinaturas sem acrescentar informação. Motivo: quem conhece Laravel identifica o papel de cada classe pelo nome ou pela pasta.
 - **Modelo de dados: `movies`, `producers` e `movie_producer`.** Motivo: filmes e produtores têm relacionamento N para N, e as três tabelas tornam simples associar vários produtores a vários filmes. A separação dos nomes ("A, B and C") acontece uma única vez, na importação. Estúdios ficam como texto em `movies`, porque nenhum endpoint consulta estúdio.
-- **Cálculo dos intervalos: classe PHP pura, no `Domain`.** O repositório entrega as vitórias (produtor e ano) sem garantia de ordem; a calculadora agrupa por produtor, ordena os anos de cada um e calcula os intervalos. Motivo: mantém a regra de negócio fora da infraestrutura, coerente com a organização hexagonal, e legível numa revisão. O resultado não depende da ordem em que o banco devolve os dados, pelo mesmo raciocínio da ordem das entradas (seção 4). Calcular no SQL com `LAG()` levaria a regra para dentro da query e prenderia o código ao dialeto do SQLite.
+- **Cálculo dos intervalos: classe PHP pura, no `Domain`.** O repositório entrega as vitórias (produtor e ano) sem garantia de ordem; a calculadora agrupa por produtor, ordena os anos de cada um e calcula os intervalos. Motivo: mantém a regra de negócio fora da infraestrutura, coerente com o domínio isolado, e legível numa revisão. O resultado não depende da ordem em que o banco devolve os dados, pelo mesmo raciocínio da ordem das entradas (seção 4). Calcular no SQL com `LAG()` levaria a regra para dentro da query e prenderia o código ao dialeto do SQLite.
 
 ## 3. Regra de negócio e casos de borda
 
@@ -113,7 +123,7 @@ Registro das decisões de arquitetura deste projeto, discutidas com um agente de
 - **`CLAUDE.md` no repositório.** Instruções do projeto para o agente, derivadas deste documento: o domínio não depende do Laravel, só há testes de integração, o contrato está no `openapi.yaml`, entre outras. Motivo: a IA trabalha guiada por regras explícitas do projeto, e não por pedidos soltos. Minhas preferências de trabalho com o agente ficam fora do arquivo, porque são preferências minhas, e não regras do projeto.
 - **Comparação com outra IA.** Uma proposta de endpoints gerada pelo ChatGPT fica em `docs/ai/`, com a análise do que foi aproveitado (ausência do envelope `data`, tabela de cenários de teste, health check) e do que foi recusado (endpoint de listagem fora do escopo, estúdios como array). Motivo: mostra o uso de mais de uma ferramenta com avaliação crítica das respostas.
 - **Revisão de código pela IA, registrada.** Ao final da implementação, a IA revisa o código com o `/code-review` do Claude Code (opcionalmente seguido do `/simplify`), e o registro traz cada apontamento com a decisão tomada (aceito ou recusado) e o motivo. Motivo: valem os critérios de uma revisão de código tradicional, e o registro mostra esse ciclo aplicado ao próprio projeto.
-- **Laravel Boost como dependência de desenvolvimento.** Pacote oficial do Laravel para agentes de IA: servidor MCP, diretrizes e skills carregadas sob demanda. O agente consulta a documentação da versão instalada do Laravel e enxerga rotas, schema e logs do projeto. Motivo: reduz o risco de a IA usar APIs de outra versão do framework e segue o padrão do próprio Laravel. O Boost é instalado antes de o `CLAUDE.md` receber as regras do projeto; as diretrizes dele refletem o Laravel tradicional, e onde conflitarem com este documento (organização hexagonal, models só em `Infrastructure`), este documento prevalece. Cada conflito resolvido é registrado em `docs/ai/`.
+- **Laravel Boost como dependência de desenvolvimento.** Pacote oficial do Laravel para agentes de IA: servidor MCP, diretrizes e skills carregadas sob demanda. O agente consulta a documentação da versão instalada do Laravel e enxerga rotas, schema e logs do projeto. Motivo: reduz o risco de a IA usar APIs de outra versão do framework e segue o padrão do próprio Laravel. O Boost é instalado antes de o `CLAUDE.md` receber as regras do projeto; as diretrizes dele refletem o Laravel tradicional, e onde conflitarem com este documento (pastas do domínio, actions, contratos e importação; models usados só por `Repositories` e `Imports`), este documento prevalece. Cada conflito resolvido é registrado em `docs/ai/`.
 - **Arquivos do Boost só para o Claude Code.** Entram no repositório o `CLAUDE.md`, o `boost.json` e as skills de Laravel e de testes em `.claude/skills/`; o `.mcp.json` fica fora, porque contém um caminho da máquina local (`php artisan boost:install` o recria). Arquivos para outros agentes, como o `AGENTS.md`, não são gerados. Motivo: só eu vou trabalhar nele.
 - Skills da comunidade (testes com Pest, clean architecture voltada a Symfony e similares) ficaram de fora: conflitam com decisões já tomadas, e instruções de terceiros executadas pelo agente exigiriam auditoria completa antes do uso.
 - Uma skill própria (gerar cenário de teste) foi considerada e ficou de fora, para manter o foco no escopo do projeto.
@@ -141,17 +151,18 @@ Registro das decisões de arquitetura deste projeto, discutidas com um agente de
   ```
   Http            AwardIntervalsController (ação única) ──► AwardIntervalsResource
                            │
-  Application     GetProducerAwardIntervals (caso de uso)
+  Actions         GetProducerAwardIntervalsAction (caso de uso)
                            │ depende da interface
-                  WinningProducerRepository (porta)
+  Contracts       WinningProducerRepository
                            ▲ implementada por
-  Infrastructure  EloquentWinningProducerRepository (adaptador) · MovieCsvImporter
+  Repositories    EloquentWinningProducerRepository ──► Models Movie · Producer
+  Imports         MovieCsvImporter ──► Models
   Domain          AwardIntervalCalculator · ProducerWin · AwardInterval · ProducerName
   ```
 
   | Padrão | Papel no projeto |
   |---|---|
-  | Repository (porta e adaptador) | O caso de uso obtém as vitórias por uma interface, sem conhecer o banco |
+  | Repository (interface e implementação) | O caso de uso obtém as vitórias por uma interface, sem conhecer o banco |
   | Use Case | Uma classe por ação do sistema, com um único método público |
   | Value Object | `ProducerWin`, `AwardInterval` e `ProducerName` são imutáveis e não aceitam estado inválido |
   | Single Action Controller | O controller tem só `__invoke` e delega ao caso de uso |
@@ -159,7 +170,7 @@ Registro das decisões de arquitetura deste projeto, discutidas com um agente de
   | Injeção de dependência | Dependências recebidas pelo construtor; o container do Laravel liga a interface à implementação |
 
 - **Fora de propósito.**
-  - Facades e helpers do Laravel (`DB::`, `config()`) em `Domain` e `Application`: escondem dependências. São permitidos apenas em `Infrastructure` e `Http`.
+  - Facades e helpers do Laravel (`DB::`, `config()`) em `Domain`, `Actions` e `Contracts`: escondem dependências. São permitidos apenas em `Repositories`, `Models`, `Imports` e `Http`.
   - Classes base genéricas (`BaseRepository`, `BaseService`): abstração sem um segundo uso que a justifique.
   - CQRS, eventos de domínio, Specification, Strategy e Factory: nenhum resolve um problema presente neste projeto.
 
@@ -177,7 +188,7 @@ Registro das decisões de arquitetura deste projeto, discutidas com um agente de
 - **Ferramentas de qualidade, executadas no CI e bloqueantes.**
   - Laravel Pint: formatação no padrão do Laravel, aplicando também `declare_strict_types` e `final_class`, para que as convenções acima não dependam de memória.
   - Larastan (PHPStan com suporte ao Laravel), nível 8 ou superior e sem baseline: num projeto novo, uma lista de erros ignorados esconderia problemas em vez de resolvê-los.
-  - Deptrac: verifica a arquitetura. `Domain` não depende de nenhuma outra camada nem do Laravel; `Application` depende apenas de `Domain`. A independência da regra de negócio passa a ser verificada, e não apenas declarada. É análise estática, não teste.
+  - Deptrac: verifica a arquitetura. `Domain` não depende de nenhuma outra camada nem do Laravel; `Actions` depende apenas de `Domain` e `Contracts`; só `Repositories` e `Imports` usam os models. A independência da regra de negócio passa a ser verificada, e não apenas declarada. É análise estática, não teste.
 
-- **Persistência: Eloquent, com inserção em massa na importação.** Os models `Movie` e `Producer` declaram a relação `belongsToMany`; a leitura usa o Eloquent com eager loading. Na importação, os registros são inseridos em blocos (`Movie::insert(...)`) dentro de uma transação, em vez de linha a linha com `firstOrCreate`, que geraria centenas de queries a cada requisição no modo `artisan serve`. Os models existem apenas em `Infrastructure`: pela porta do repositório só passam objetos do domínio (`ProducerWin`), e o Deptrac impede que um model chegue ao `Application` ou ao `Domain`. Motivo: os models documentam a estrutura dos dados e tornam o adaptador mais legível que o Query Builder, e a inserção em massa evita o custo da importação linha a linha. A escolha é reversível: trocar o Eloquent pelo Query Builder alteraria só o adaptador. O tempo da importação será medido na implementação.
-- **Identidade do produtor no domínio: Value Object `ProducerName`.** O importador faz duas coisas de natureza diferente: separar "A, B and C" em nomes, que é formato do CSV e fica na infraestrutura, e decidir quando dois nomes são o mesmo produtor (seção 3), que é regra de negócio. Essa segunda regra fica no `ProducerName`: `value()` devolve o nome para exibição, e `identityKey()` devolve a forma normalizada usada na comparação e no índice único. Motivo: a regra de identidade ganha nome e lugar no domínio, coerente com a organização hexagonal; é coberta pelo cenário de integração com variações do mesmo nome.
+- **Persistência: Eloquent, com inserção em massa na importação.** Os models `Movie` e `Producer` declaram a relação `belongsToMany`; a leitura usa o Eloquent com eager loading. Na importação, os registros são inseridos em blocos (`Movie::insert(...)`) dentro de uma transação, em vez de linha a linha com `firstOrCreate`, que geraria centenas de queries a cada requisição no modo `artisan serve`. Os models ficam em `app/Models` e só são usados por `Repositories` e `Imports`: pela interface do repositório só passam objetos do domínio (`ProducerWin`), e o Deptrac impede que um model chegue a `Actions` ou ao `Domain`. Motivo: os models documentam a estrutura dos dados e tornam o adaptador mais legível que o Query Builder, e a inserção em massa evita o custo da importação linha a linha. A escolha é reversível: trocar o Eloquent pelo Query Builder alteraria só o adaptador. O tempo da importação será medido na implementação.
+- **Identidade do produtor no domínio: Value Object `ProducerName`.** O importador faz duas coisas de natureza diferente: separar "A, B and C" em nomes, que é formato do CSV e fica no importador, e decidir quando dois nomes são o mesmo produtor (seção 3), que é regra de negócio. Essa segunda regra fica no `ProducerName`: `value()` devolve o nome para exibição, e `identityKey()` devolve a forma normalizada usada na comparação e no índice único. Motivo: a regra de identidade ganha nome e lugar no domínio, coerente com o domínio isolado; é coberta pelo cenário de integração com variações do mesmo nome.

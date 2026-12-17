@@ -96,10 +96,15 @@ A cobertura mínima de 90% em `app/` é verificada no CI (`php artisan test --co
 ## Estrutura
 
 ```
-app/Domain/          regra de negócio, sem dependência do Laravel
-app/Application/     caso de uso e interface do repositório
-app/Infrastructure/  importador do CSV e repositório com Eloquent
-app/Http/            controller e formato da resposta
+app/Domain/            regra de negócio, sem dependência do Laravel (ValueObjects/, Exceptions/)
+app/Actions/           caso de uso
+app/Contracts/         interface do repositório
+app/Repositories/      repositório com Eloquent
+app/Models/            models Movie e Producer
+app/Imports/           importador do CSV
+app/Exceptions/        erro de CSV inválido
+app/Http/Controllers/  controller
+app/Http/Resources/    formato da resposta
 ```
 
 ## Fora de escopo
