@@ -163,7 +163,7 @@ final class MovieCsvReader
         $producers = [];
 
         foreach (preg_split(self::PRODUCER_SEPARATORS, $field) ?: [] as $name) {
-            if (trim($name) === '') {
+            if ($this->trimmed($name) === '') {
                 continue;
             }
 
