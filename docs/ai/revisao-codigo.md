@@ -12,3 +12,4 @@
 | 6 | `auth.json` entrava na imagem Docker | Aceito: incluído no `.dockerignore` | Um token local do Composer iria para dentro da imagem |
 | 7 | A reciclagem dos workers do Octane relia o CSV e podia misturar dados antigos e novos | Aceito, com solução diferente da sugerida: o CSV é copiado na partida do container. A sugestão (`--max-requests=0`) impediria o worker de atender | Consistência dos dados durante a vida do container, sem perder a proteção contra vazamentos de memória |
 | 8 | `MOVIES_CSV_PATH` do terminal afetava os testes | Aceito: os testes descartam a variável | O teste do CSV padrão falhava |
+| 9 | O `AppServiceProvider` usa facade e helper fora das camadas permitidas | Aceito: a regra passa a permitir `Providers`; o código não muda | Os providers integram a aplicação com o framework; a restrição ali não dá ganho arquitetural e custaria legibilidade |

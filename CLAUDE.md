@@ -30,7 +30,7 @@ app/Http/Resources/       AwardIntervalsResource
 
 - Estrutura e nomes no padrão do Laravel, com o tipo no nome da classe: `Controller`, `Resource`, `Action`, `Repository`, `Exception`; `Data` para DTO e `Result` para objeto de resultado. Models e Value Objects sem sufixo; Value Objects em `Domain/ValueObjects`.
 - `Domain` não depende de nenhuma outra camada nem do Laravel. `Actions` depende apenas de `Domain` e `Contracts`.
-- Facades e helpers do Laravel só em `Repositories`, `Models`, `Imports` e `Http`.
+- Facades e helpers do Laravel em `Repositories`, `Models`, `Imports`, `Http` e `Providers`; nunca em `Domain`, `Actions` e `Contracts`.
 - A única interface é a do repositório, em `Contracts`. Por ela passam só objetos do domínio; models só são usados por `Repositories`.
 - Carga do CSV: `MovieCsvReader` lê e valida e devolve `list<MovieData>`; `MovieRepository` grava; `MovieDatabaseLoader` só orquestra (migrations, reader, repository).
 - Não criar classes base genéricas, CQRS, eventos de domínio, Specification, Strategy ou Factory.

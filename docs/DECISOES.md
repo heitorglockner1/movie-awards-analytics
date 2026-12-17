@@ -178,7 +178,7 @@ Registro das decisões de arquitetura deste projeto, discutidas com um agente de
   | Injeção de dependência | Dependências recebidas pelo construtor; o container do Laravel liga a interface à implementação |
 
 - **Fora de propósito.**
-  - Facades e helpers do Laravel (`DB::`, `config()`) em `Domain`, `Actions` e `Contracts`: escondem dependências. São permitidos apenas em `Repositories`, `Models`, `Imports` e `Http`.
+  - Facades e helpers do Laravel (`DB::`, `config()`) em `Domain`, `Actions` e `Contracts`: escondem dependências. São permitidos em `Repositories`, `Models`, `Imports`, `Http` e `Providers`. Os providers entram porque integram a aplicação com o framework; contrariar as convenções do Laravel ali sacrificaria a legibilidade sem ganho arquitetural.
   - Classes base genéricas (`BaseRepository`, `BaseService`): abstração sem um segundo uso que a justifique.
   - CQRS, eventos de domínio, Specification, Strategy e Factory: nenhum resolve um problema presente neste projeto.
 
