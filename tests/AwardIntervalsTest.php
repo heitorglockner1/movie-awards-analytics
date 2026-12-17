@@ -85,6 +85,17 @@ final class AwardIntervalsTest extends TestCase
         ]);
     }
 
+    public function test_1950_and_the_current_year_are_accepted(): void
+    {
+        $this->travelTo('2026-06-01');
+        $this->bootWith('first-and-last-accepted-years.csv');
+
+        $this->assertAwardIntervals([
+            'min' => [$this->entry('Ana', 1950, 2026)],
+            'max' => [$this->entry('Ana', 1950, 2026)],
+        ]);
+    }
+
     public function test_no_producer_with_two_wins_returns_empty_lists(): void
     {
         $this->bootWith('no-producer-with-two-wins.csv');

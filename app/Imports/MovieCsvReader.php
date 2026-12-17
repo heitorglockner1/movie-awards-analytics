@@ -18,6 +18,8 @@ final class MovieCsvReader
 
     private const WINNER_VALUE = 'yes';
 
+    private const FIRST_YEAR = 1950;
+
     private const PRODUCER_SEPARATORS = '/,|&|(?<![^\s,&])and(?![^\s,&])/iu';
 
     private const BOM = "\xEF\xBB\xBF";
@@ -180,8 +182,14 @@ final class MovieCsvReader
             }
         }
 
-        if (! ctype_digit($data['year'])) {
-            throw InvalidMovieFileException::atLine($line, "ano inválido '{$data['year']}'");
+        // Um ano digitado errado mudaria os intervalos sem nenhum aviso.
+        $lastYear = now()->year;
+
+        if (! ctype_digit($data['year']) || $data['year'] < self::FIRST_YEAR || $data['year'] > $lastYear) {
+            throw InvalidMovieFileException::atLine(
+                $line,
+                "ano inválido '{$data['year']}' (aceitos de ".self::FIRST_YEAR." a {$lastYear})",
+            );
         }
 
         return new MovieData(

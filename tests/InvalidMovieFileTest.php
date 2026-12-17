@@ -13,6 +13,8 @@ final class InvalidMovieFileTest extends TestCase
     #[DataProvider('invalidFiles')]
     public function test_application_does_not_boot_with_an_invalid_file(string $fixture, string $message): void
     {
+        // "Ano atual" fixo, para o cenário do ano futuro não vencer.
+        $this->travelTo('2026-06-01');
         $this->expectException(InvalidMovieFileException::class);
         $this->expectExceptionMessage($message);
 
@@ -28,6 +30,8 @@ final class InvalidMovieFileTest extends TestCase
             'missing file' => ['does-not-exist.csv', 'arquivo CSV inexistente'],
             'header missing column' => ['header-missing-column.csv', 'linha 1: cabeçalho sem as colunas: winner'],
             'non numeric year' => ['non-numeric-year.csv', "linha 3: ano inválido 'abc'"],
+            'year before 1950' => ['year-before-1950.csv', "linha 2: ano inválido '1949'"],
+            'year after the current one' => ['year-after-the-current-one.csv', "linha 2: ano inválido '2027'"],
             'unclosed quote' => ['unclosed-quote.csv', 'linha 2: quebra de linha dentro de um campo'],
             'missing columns' => ['missing-columns.csv', 'linha 2: colunas faltando'],
             'extra columns' => ['extra-columns.csv', 'linha 2: colunas a mais'],
