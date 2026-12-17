@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\DB;
 
 final class MovieRepository
 {
-    private const CHUNK_SIZE = 500;
+    // SQLite anterior a 3.32 aceita no máximo 999 parâmetros por comando.
+    private const CHUNK_SIZE = 100;
 
     /**
      * @param  list<MovieData>  $movies
