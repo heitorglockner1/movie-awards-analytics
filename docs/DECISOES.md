@@ -29,6 +29,7 @@ Registro das decisões de arquitetura deste projeto, discutidas com um agente de
   - Motivo: a especificação pede a leitura do CSV ao iniciar a aplicação, e com o Octane a aplicação inicia uma vez, como numa plataforma de processo persistente. Há também o desempenho: sem servidor persistente, o custo da carga se repete em toda requisição e cresce com o tamanho do arquivo. O modo `artisan serve` continua disponível para quem não tiver Docker.
   - Escopo trazido por essa decisão: Dockerfile com FrankenPHP e Octane; script que sobe o container e chama o endpoint várias vezes (seção 5); confirmar que a conexão SQLite em memória sobrevive entre requisições no Octane.
 - **Caminho do CSV: configurável.** O código lê `config('movies.csv_path')`, que vem da variável de ambiente `MOVIES_CSV_PATH`; o padrão é o arquivo padrão. Motivo: outros arquivos serão usados, e trocar o CSV não deve exigir alteração de código nem rebuild da imagem Docker. Os testes de integração usam o mesmo mecanismo para carregar cenários próprios.
+- **O arquivo padrão fica em `storage/app/Movielist.csv`.** Motivo: seguir o padrão do framework.
 
 
 ## 2. Camadas e responsabilidades
