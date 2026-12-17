@@ -11,5 +11,6 @@
 .DS_Store
 Thumbs.db
 /.mcp.json
+/storage/app/smoke-movies.csv
 *.pdf
 /.deptrac.cache

@@ -6,5 +6,5 @@ services:
     environment:
       MOVIES_CSV_PATH: ${MOVIES_CSV_PATH:-storage/app/Movielist.csv}
     volumes:
-      # Permite trocar o CSV sem reconstruir a imagem.
+      # Permite trocar o CSV sem reconstruir a imagem; vale após `docker compose restart`.
       - ./storage/app:/app/storage/app:ro

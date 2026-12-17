@@ -48,10 +48,18 @@ Resposta para o arquivo padrão:
 
 O arquivo padrão é [storage/app/Movielist.csv](storage/app/Movielist.csv).
 
-**Com Docker:** copie o arquivo para `storage/app/` e informe o nome. Não é preciso reconstruir a imagem.
+**Com Docker:** o CSV é copiado quando o container inicia, e essa cópia vale até o próximo reinício. Não é preciso reconstruir a imagem.
+
+Para substituir o arquivo em uso, sobrescreva `storage/app/Movielist.csv` e reinicie:
 
 ```bash
-MOVIES_CSV_PATH=storage/app/outro.csv docker compose up
+docker compose restart
+```
+
+Para apontar outro arquivo, copie-o para `storage/app/` e informe o nome (o `restart` não relê a variável):
+
+```bash
+MOVIES_CSV_PATH=storage/app/outro.csv docker compose up -d
 ```
 
 **Sem Docker:** o caminho pode ser absoluto ou relativo à raiz do projeto.

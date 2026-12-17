@@ -16,4 +16,6 @@ ENV LOG_CHANNEL=stderr
 
 EXPOSE 8000
 
+ENTRYPOINT ["sh", "/app/scripts/docker-entrypoint.sh"]
+
 CMD ["php", "artisan", "octane:start", "--server=frankenphp", "--host=0.0.0.0", "--port=8000"]

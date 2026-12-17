@@ -8,6 +8,7 @@ As regras abaixo derivam de `docs/DECISOES.md`, que traz os motivos. Em caso de 
 
 - Laravel (versão estável mais recente compatível com PHP 8.3), SQLite em memória, PHPUnit.
 - Dois modos de execução com o mesmo código de carga: `php artisan serve` e Octane com FrankenPHP (Docker, PHP 8.3).
+- No container o CSV é copiado na partida (`scripts/docker-entrypoint.sh`); os workers leem só a cópia, e a reciclagem padrão do Octane é mantida.
 - O CSV é carregado no boot. O caminho vem de `config('movies.csv_path')` (`MOVIES_CSV_PATH`); o padrão é o arquivo padrão.
 
 ## Arquitetura
