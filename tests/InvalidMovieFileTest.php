@@ -38,6 +38,9 @@ final class InvalidMovieFileTest extends TestCase
             'utf-8 then windows-1252' => ['utf8-then-windows-1252.csv', 'linha 3: codificações misturadas (há UTF-8 na linha 2)'],
             'windows-1252 then utf-8' => ['windows-1252-then-utf8.csv', 'linha 2: codificações misturadas (há UTF-8 na linha 3)'],
             'two encodings in one line' => ['two-encodings-in-one-line.csv', 'linha 2: codificações misturadas'],
+            'same film with other producers' => ['same-film-with-other-producers.csv', 'linha 3: registro conflita com o da linha 2'],
+            'same film with other winner flag' => ['same-film-with-other-winner-flag.csv', 'linha 3: registro conflita com o da linha 2'],
+            'same film with other studios' => ['same-film-with-other-studios.csv', 'linha 3: registro conflita com o da linha 2'],
         ];
     }
 

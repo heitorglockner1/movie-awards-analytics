@@ -85,6 +85,7 @@ São aceitos: linhas em branco, BOM, quebra de linha CRLF e arquivos em Windows-
 - Empates entram todos, ordenados por `previousWin` e depois pelo nome, sem considerar acentos.
 - Nomes que diferem só em maiúsculas, espaços ou na codificação Unicode dos acentos são o mesmo produtor; acentos diferenciam.
 - Sem nenhum intervalo, a resposta é `200` com `{"min": [], "max": []}`.
+- Linhas repetidas, com todos os campos equivalentes, contam uma vez. Linhas com o mesmo ano e título e dados diferentes impedem a aplicação de subir.
 
 ## Testes e qualidade
 

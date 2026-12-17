@@ -65,6 +65,26 @@ final class AwardIntervalsTest extends TestCase
         ]);
     }
 
+    public function test_equivalent_rows_are_counted_once(): void
+    {
+        $this->bootWith('equivalent-repeated-rows.csv');
+
+        $this->assertAwardIntervals([
+            'min' => [$this->entry('Ana', 1990, 1995)],
+            'max' => [$this->entry('Ana', 1990, 1995)],
+        ]);
+    }
+
+    public function test_distinct_films_stay_distinct_wins_next_to_a_repeated_row(): void
+    {
+        $this->bootWith('two-films-in-a-year-with-a-repeated-row.csv');
+
+        $this->assertAwardIntervals([
+            'min' => [$this->entry('Ana', 1990, 1990)],
+            'max' => [$this->entry('Ana', 1990, 1990)],
+        ]);
+    }
+
     public function test_no_producer_with_two_wins_returns_empty_lists(): void
     {
         $this->bootWith('no-producer-with-two-wins.csv');

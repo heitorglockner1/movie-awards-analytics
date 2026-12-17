@@ -34,6 +34,7 @@ final class MovieCsvReader
         $stream = $this->openAsUtf8($path);
         $header = null;
         $rows = [];
+        $firstLines = [];
         $line = 0;
 
         while (($fields = fgetcsv($stream, null, self::DELIMITER, '"', '')) !== false) {
@@ -56,7 +57,23 @@ final class MovieCsvReader
                 continue;
             }
 
-            $rows[] = $this->row($header, $values, $line);
+            $movie = $this->row($header, $values, $line);
+            $film = $movie->filmKey();
+
+            if (! isset($rows[$film])) {
+                $rows[$film] = $movie;
+                $firstLines[$film] = $line;
+
+                continue;
+            }
+
+            // Repetição idêntica é ignorada; com dados diferentes, não há como saber qual vale.
+            if (! $rows[$film]->isEquivalentTo($movie)) {
+                throw InvalidMovieFileException::atLine(
+                    $line,
+                    "registro conflita com o da linha {$firstLines[$film]} (mesmo ano e título, dados diferentes)",
+                );
+            }
         }
 
         fclose($stream);
@@ -65,7 +82,7 @@ final class MovieCsvReader
             throw InvalidMovieFileException::atLine(1, 'cabeçalho ausente');
         }
 
-        return $rows;
+        return array_values($rows);
     }
 
     // O trim() não remove o espaço não separável, comum em texto colado.

@@ -53,6 +53,7 @@ app/Http/Resources/       AwardIntervalsResource
 - No `artisan serve`, o próprio comando valida o CSV e aborta antes de iniciar o servidor.
 - Não é erro: linhas em branco, BOM, CRLF. Arquivo que não é UTF-8 válido é convertido de Windows-1252, salvo se também tiver caracteres UTF-8 de mais de um byte (codificações misturadas), que é erro.
 - Vencedor: `winner` igual a `yes`, sem diferenciar maiúsculas e sem espaços nas pontas. Qualquer outro valor é não vencedor.
+- Registros equivalentes em todos os campos (após normalização) contam uma vez. Mesmo ano e título com dados diferentes é erro, com as duas linhas.
 
 ## API
 
