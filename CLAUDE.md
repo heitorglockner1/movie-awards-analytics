@@ -18,9 +18,10 @@ app/Domain/ValueObjects/  ProducerName, ProducerWin, AwardInterval
 app/Domain/Exceptions/    InvalidProducerNameException, InvalidAwardIntervalException
 app/Actions/              GetProducerAwardIntervalsAction (caso de uso)
 app/Contracts/            WinningProducerRepository (interface do repositório)
-app/Repositories/         EloquentWinningProducerRepository
+app/Repositories/         EloquentWinningProducerRepository, MovieRepository
 app/Models/               Movie, Producer
-app/Imports/              MovieCsvImporter, MovieDatabaseLoader, MovieRowData
+app/Data/                 MovieData
+app/Imports/              MovieCsvReader, MovieDatabaseLoader
 app/Exceptions/           InvalidMovieFileException
 app/Http/Controllers/     AwardIntervalsController
 app/Http/Resources/       AwardIntervalsResource
@@ -29,7 +30,8 @@ app/Http/Resources/       AwardIntervalsResource
 - Estrutura e nomes no padrão do Laravel, com o tipo no nome da classe: `Controller`, `Resource`, `Action`, `Repository`, `Exception`; `Data` para DTO e `Result` para objeto de resultado. Models e Value Objects sem sufixo; Value Objects em `Domain/ValueObjects`.
 - `Domain` não depende de nenhuma outra camada nem do Laravel. `Actions` depende apenas de `Domain` e `Contracts`.
 - Facades e helpers do Laravel só em `Repositories`, `Models`, `Imports` e `Http`.
-- A única interface é a do repositório, em `Contracts`. Por ela passam só objetos do domínio; models só são usados por `Repositories` e `Imports`.
+- A única interface é a do repositório, em `Contracts`. Por ela passam só objetos do domínio; models só são usados por `Repositories`.
+- Carga do CSV: `MovieCsvReader` lê e valida e devolve `list<MovieData>`; `MovieRepository` grava; `MovieDatabaseLoader` só orquestra (migrations, reader, repository).
 - Não criar classes base genéricas, CQRS, eventos de domínio, Specification, Strategy ou Factory.
 - Tabelas: `movies` (estúdios como texto), `producers`, `movie_producer`.
 - Importação: inserção em blocos (`insert`) dentro de uma transação, sem `firstOrCreate` por linha. Leitura com eager loading.
@@ -42,7 +44,7 @@ app/Http/Resources/       AwardIntervalsResource
 - Empates entram todos. Cada entrada é um par de vitórias: o produtor pode repetir e aparecer em `min` e `max`.
 - Ordem dentro de `min` e `max`: `previousWin`, depois nome do produtor. Definida no domínio.
 - Produtor é o mesmo quando o nome coincide após trim, colapso de espaços e sem diferenciar maiúsculas. Acentos contam. A regra fica no `ProducerName` (`value()` para exibir, a primeira forma vista; `identityKey()` para comparar, com índice único).
-- A separação em nomes (vírgula, `and` e `&`, como em "A, B and C") é formato do CSV e fica no importador.
+- A separação em nomes (vírgula, `and` e `&`, como em "A, B and C") é formato do CSV e fica no `MovieCsvReader`.
 
 ## CSV
 
@@ -70,7 +72,7 @@ app/Http/Resources/       AwardIntervalsResource
 
 - `declare(strict_types=1);` em todo arquivo; classes `final`; Value Objects `final readonly`, com construtores nomeados.
 - Tipos em parâmetros, retornos e propriedades; PHPDoc para arrays (`list<AwardInterval>`).
-- Exceções específicas; retorno antecipado; constantes do CSV concentradas no importador.
+- Exceções específicas; retorno antecipado; constantes do CSV concentradas no `MovieCsvReader`.
 - Comentários só para explicar o porquê.
 - Bloqueantes no CI: Pint (com `declare_strict_types` e `final_class`), Larastan nível 8+ sem baseline, Deptrac.
 
