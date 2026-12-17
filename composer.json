@@ -1,6 +1,6 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "golden-raspberry/award-intervals-api",
+    "name": "movie-awards-analytics/movie-awards-analytics",
     "type": "project",
     "description": "Producers with the shortest and longest interval between Worst Picture wins.",
     "license": "MIT",

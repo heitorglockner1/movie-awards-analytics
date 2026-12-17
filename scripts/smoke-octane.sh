@@ -5,11 +5,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 export APP_PORT="${APP_PORT:-8000}"
-# Arquivo próprio, para poder trocá-lo sem mexer no CSV padrão.
+# Arquivo próprio, para poder trocá-lo sem mexer no CSV incluído.
 csv=storage/app/smoke-movies.csv
 export MOVIES_CSV_PATH="$csv"
 
-compose() { docker compose -p award-intervals-smoke "$@"; }
+compose() { docker compose -p movie-awards-analytics-smoke "$@"; }
 
 cleanup() {
     status=$?

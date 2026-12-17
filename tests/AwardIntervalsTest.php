@@ -6,7 +6,7 @@ namespace Tests;
 
 final class AwardIntervalsTest extends TestCase
 {
-    public function test_proposal_file_returns_the_expected_intervals(): void
+    public function test_bundled_file_returns_the_expected_intervals(): void
     {
         $this->assertAwardIntervals([
             'min' => [$this->entry('Joel Silver', 1990, 1991)],

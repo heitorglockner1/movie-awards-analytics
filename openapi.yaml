@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: API Golden Raspberry Awards
+  title: Movie Awards Analytics
   version: 1.0.0
   description: Intervalos entre os prêmios de Pior Filme por produtor.
 paths:
