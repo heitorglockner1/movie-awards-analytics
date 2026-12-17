@@ -43,7 +43,7 @@ app/Http/Resources/       AwardIntervalsResource
 - Duas vitórias no mesmo ano geram intervalo 0.
 - Empates entram todos. Cada entrada é um par de vitórias: o produtor pode repetir e aparecer em `min` e `max`.
 - Ordem dentro de `min` e `max`: `previousWin`, depois nome do produtor, ignorando acentos. Definida no domínio.
-- Produtor é o mesmo quando o nome coincide após trim, colapso de espaços e sem diferenciar maiúsculas. Acentos contam. A regra fica no `ProducerName` (`value()` para exibir, a primeira forma vista; `identityKey()` para comparar, com índice único).
+- Produtor é o mesmo quando o nome coincide após trim, colapso de espaços e sem diferenciar maiúsculas, na forma Unicode NFC. Acentos contam. A regra fica no `ProducerName` (`value()` para exibir, a primeira forma vista; `identityKey()` para comparar, com índice único).
 - A separação em nomes (vírgula, `and` e `&`, como em "A, B and C") é formato do CSV e fica no `MovieCsvReader`.
 
 ## CSV

@@ -19,7 +19,10 @@ final readonly class ProducerName
             throw InvalidProducerNameException::for($name);
         }
 
-        return new self(trim($collapsed));
+        // Uma única forma Unicode: "é" composto e "e" + acento são o mesmo nome.
+        $composed = Normalizer::normalize(trim($collapsed), Normalizer::FORM_C);
+
+        return new self(is_string($composed) ? $composed : trim($collapsed));
     }
 
     public function value(): string

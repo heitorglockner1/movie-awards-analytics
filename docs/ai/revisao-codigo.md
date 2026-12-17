@@ -8,5 +8,6 @@
 | 2 | Espaço não separável não era removido | Aceito: o corte de espaços considera Unicode | `yes` deixava de valer como vencedor, ou a aplicação caía sem indicar a linha |
 | 3 | `;` no fim do cabeçalho recusava o arquivo | Aceito: nomes vazios no fim são ignorados | Um arquivo válido era recusado como "colunas faltando" |
 | 4 | Nomes acentuados saíam depois de "z" nos empates | Aceito: a ordenação ignora acentos, sem `intl` | Resolve o caso realista sem criar requisito para quem for executar |
+| 5 | O mesmo nome em duas formas Unicode virava dois produtores | Aceito: o nome é convertido para NFC | É um erro silencioso no resultado, do tipo que o projeto não aceita |
 | 6 | `auth.json` entrava na imagem Docker | Aceito: incluído no `.dockerignore` | Um token local do Composer iria para dentro da imagem |
 | 8 | `MOVIES_CSV_PATH` do terminal afetava os testes | Aceito: os testes descartam a variável | O teste do CSV padrão falhava |

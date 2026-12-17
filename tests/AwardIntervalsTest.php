@@ -45,6 +45,16 @@ final class AwardIntervalsTest extends TestCase
         $this->assertAwardIntervals(['min' => $entries, 'max' => $entries]);
     }
 
+    public function test_same_name_in_two_unicode_forms_is_one_producer(): void
+    {
+        $this->bootWith('same-name-in-two-unicode-forms.csv');
+
+        $this->assertAwardIntervals([
+            'min' => [$this->entry('José', 1990, 1992)],
+            'max' => [$this->entry('José', 1990, 1992)],
+        ]);
+    }
+
     public function test_two_wins_in_the_same_year_give_interval_zero(): void
     {
         $this->bootWith('two-wins-in-the-same-year.csv');
