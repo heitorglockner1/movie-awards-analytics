@@ -11,11 +11,25 @@ abstract class TestCase extends BaseTestCase
 {
     protected const ENDPOINT = '/api/v1/producers/award-intervals';
 
+    protected function setUp(): void
+    {
+        // Um MOVIES_CSV_PATH exportado no terminal não pode trocar o arquivo dos testes.
+        $this->forgetCsvPath();
+
+        parent::setUp();
+    }
+
     protected function tearDown(): void
     {
-        unset($_ENV['MOVIES_CSV_PATH'], $_SERVER['MOVIES_CSV_PATH']);
+        $this->forgetCsvPath();
 
         parent::tearDown();
+    }
+
+    private function forgetCsvPath(): void
+    {
+        unset($_ENV['MOVIES_CSV_PATH'], $_SERVER['MOVIES_CSV_PATH']);
+        putenv('MOVIES_CSV_PATH');
     }
 
     /**

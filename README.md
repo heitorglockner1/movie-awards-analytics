@@ -66,7 +66,7 @@ No PowerShell: `$env:MOVIES_CSV_PATH='C:\caminho\outro.csv'; php artisan serve`.
 
 Separador `;` e cabeçalho com as colunas `year`, `title`, `studios`, `producers` e `winner`, em qualquer ordem. Vários produtores são separados por vírgula, `and` ou `&`. É vencedor o filme com `winner` igual a `yes`.
 
-A aplicação **não sobe** e informa a linha e o motivo quando: o arquivo não existe, falta uma coluna no cabeçalho, o ano não é numérico, a linha tem colunas a menos ou colunas a mais preenchidas, ou `title`, `studios` ou `producers` está vazio.
+A aplicação **não sobe** e informa a linha e o motivo quando: o arquivo não existe, falta uma coluna no cabeçalho, o ano não é numérico, a linha tem colunas a menos ou colunas a mais preenchidas, `title`, `studios` ou `producers` está vazio, ou há quebra de linha dentro de um campo (em geral, uma aspa sem fechamento).
 
 São aceitos: linhas em branco, BOM, quebra de linha CRLF e arquivos em Windows-1252, como os salvos pelo Excel.
 

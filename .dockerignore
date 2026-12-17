@@ -2,6 +2,7 @@
 .claude
 .env
 .env.*
+auth.json
 .mcp.json
 *.pdf
 vendor

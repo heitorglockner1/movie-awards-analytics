@@ -73,6 +73,26 @@ final class AwardIntervalsTest extends TestCase
         ]);
     }
 
+    public function test_non_breaking_spaces_are_trimmed(): void
+    {
+        $this->bootWith('non-breaking-spaces.csv');
+
+        $this->assertAwardIntervals([
+            'min' => [$this->entry('Ana', 1990, 1995)],
+            'max' => [$this->entry('Ana', 1990, 1995)],
+        ]);
+    }
+
+    public function test_trailing_semicolon_in_header_is_accepted(): void
+    {
+        $this->bootWith('trailing-semicolon-in-header.csv');
+
+        $this->assertAwardIntervals([
+            'min' => [$this->entry('Ana', 1990, 1992)],
+            'max' => [$this->entry('Ana', 1990, 1992)],
+        ]);
+    }
+
     public function test_windows_1252_file_is_converted_to_utf8(): void
     {
         $this->bootWith('windows-1252-encoding.csv');

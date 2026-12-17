@@ -38,30 +38,29 @@ final class MovieCsvImporter
         $stream = $this->openAsUtf8($path);
         $header = null;
         $rows = [];
-        $line = 1;
-        $offset = 0;
+        $line = 0;
 
         while (($fields = fgetcsv($stream, null, self::DELIMITER, '"', '')) !== false) {
-            $values = array_map(static fn (?string $field): string => trim((string) $field), $fields);
-            $startLine = $line;
+            $line++;
 
-            // Um campo entre aspas pode ocupar várias linhas do arquivo.
-            $end = (int) ftell($stream);
-            fseek($stream, $offset);
-            $line += substr_count((string) fread($stream, max(1, $end - $offset)), "\n");
-            $offset = $end;
+            // Aspa sem fechamento faz o fgetcsv engolir as linhas seguintes, que sumiriam sem erro.
+            if (preg_match('/[\r\n]/', implode('', $fields)) === 1) {
+                throw InvalidMovieFileException::atLine($line, 'quebra de linha dentro de um campo (aspa sem fechamento?)');
+            }
+
+            $values = array_map($this->trimmed(...), $fields);
 
             if (implode('', $values) === '') {
                 continue;
             }
 
             if ($header === null) {
-                $header = $this->header($values, $startLine);
+                $header = $this->header($values, $line);
 
                 continue;
             }
 
-            $rows[] = $this->row($header, $values, $startLine);
+            $rows[] = $this->row($header, $values, $line);
         }
 
         fclose($stream);
@@ -71,6 +70,12 @@ final class MovieCsvImporter
         }
 
         return $rows;
+    }
+
+    // O trim() não remove o espaço não separável, comum em texto colado.
+    private function trimmed(?string $field): string
+    {
+        return (string) preg_replace('/^\s+|\s+$/u', '', (string) $field);
     }
 
     /**
@@ -105,6 +110,11 @@ final class MovieCsvImporter
      */
     private function header(array $names, int $line): array
     {
+        // Um `;` sobrando no fim não cria coluna.
+        while ($names !== [] && end($names) === '') {
+            array_pop($names);
+        }
+
         $missing = array_diff(self::COLUMNS, $names);
 
         if ($missing !== []) {

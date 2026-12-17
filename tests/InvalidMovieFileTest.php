@@ -28,6 +28,7 @@ final class InvalidMovieFileTest extends TestCase
             'missing file' => ['does-not-exist.csv', 'arquivo CSV inexistente'],
             'header missing column' => ['header-missing-column.csv', 'linha 1: cabeçalho sem as colunas: winner'],
             'non numeric year' => ['non-numeric-year.csv', "linha 3: ano inválido 'abc'"],
+            'unclosed quote' => ['unclosed-quote.csv', 'linha 2: quebra de linha dentro de um campo'],
             'missing columns' => ['missing-columns.csv', 'linha 2: colunas faltando'],
             'extra columns' => ['extra-columns.csv', 'linha 2: colunas a mais'],
             'empty title' => ['empty-title.csv', "linha 2: campo 'title' vazio"],

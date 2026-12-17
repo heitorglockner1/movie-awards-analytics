@@ -27,7 +27,7 @@ Registro das decisões de arquitetura deste projeto, discutidas com um agente de
   - Laravel Octane com FrankenPHP, via Docker: o boot roda uma vez por worker e o CSV é lido uma vez, como numa aplicação de processo persistente.
   - O código de carga é o mesmo nos dois modos; muda só o servidor.
   - Motivo: a especificação pede a leitura do CSV ao iniciar a aplicação, e com o Octane a aplicação inicia uma vez, como numa plataforma de processo persistente. Há também o desempenho: sem servidor persistente, o custo da carga se repete em toda requisição e cresce com o tamanho do arquivo. O modo `artisan serve` continua disponível para quem não tiver Docker.
-  - O modo Docker sobe com `docker compose up --build`, e não só com um `Dockerfile`, que exigiria um `docker run` longo, com porta, volume e variável. Motivo: o Docker Compose já contém todas as camadas para a instalação completa da aplicação.
+  - O modo Docker sobe com `docker compose up --build`, e não só com um `Dockerfile`, que exigiria um `docker run` longo, com porta, volume e variável. Motivo: o Docker Compose reúne porta, volume e variável, e um comando constrói e sobe a aplicação a partir do `Dockerfile`.
   - Escopo trazido por essa decisão: Dockerfile com FrankenPHP e Octane; script que sobe o container e chama o endpoint várias vezes (seção 5); confirmar que a conexão SQLite em memória sobrevive entre requisições no Octane.
 - **Caminho do CSV: configurável.** O código lê `config('movies.csv_path')`, que vem da variável de ambiente `MOVIES_CSV_PATH`; o padrão é o arquivo padrão. Motivo: outros arquivos serão usados, e trocar o CSV não deve exigir alteração de código nem rebuild da imagem Docker. Os testes de integração usam o mesmo mecanismo para carregar cenários próprios.
 - **O arquivo padrão fica em `storage/app/Movielist.csv`.** Motivo: seguir o padrão do framework.
@@ -74,6 +74,7 @@ Registro das decisões de arquitetura deste projeto, discutidas com um agente de
 - **Arquivo que não está em UTF-8: convertido de Windows-1252.** A conversão só acontece quando o conteúdo não é UTF-8 válido; é a codificação que o Excel em português costuma usar ao salvar CSV. O risco aceito é um arquivo em outra codificação sair com nomes corrompidos. Motivo: parte-se do pressuposto de que quem envia um CSV é leigo.
 - **Linha com colunas a mais: erro, com linha e motivo.** Colunas extras vazias no fim da linha são ignoradas. Motivo: o CSV deve sempre estar no formato correto, premissa adotada nas demais regras de leitura.
 - **`title`, `studios` ou `producers` vazio: erro, com linha e motivo.** `winner` vazio continua contando como não vencedor. Motivo: parte-se sempre do pressuposto de que o CSV virá com todos os dados preenchidos.
+- **Quebra de linha dentro de um campo: erro, com linha e motivo.** Vem de uma aspa sem fechamento. Motivo: sem o erro, as linhas seguintes somem e o resultado sai errado.
 - **O que não é erro.** Linhas em branco são ignoradas, o BOM no início do arquivo é removido, a quebra de linha CRLF é aceita, e `winner` conta como vencedor quando vale `yes`, sem diferenciar maiúsculas e minúsculas e sem considerar espaços nas pontas; qualquer outro valor, inclusive vazio, conta como não vencedor.
 
 ## 4. API no nível 2 de Richardson
