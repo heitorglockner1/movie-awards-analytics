@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Domain;
 
+use App\Domain\ValueObjects\AwardInterval;
+use App\Domain\ValueObjects\ProducerWin;
+
 final class AwardIntervalCalculator
 {
     /**
      * @param  list<ProducerWin>  $wins
      */
-    public function calculate(array $wins): AwardIntervals
+    public function calculate(array $wins): AwardIntervalsResult
     {
         $winsByProducer = [];
 
@@ -27,6 +30,6 @@ final class AwardIntervalCalculator
             }
         }
 
-        return AwardIntervals::extremesOf($intervals);
+        return AwardIntervalsResult::extremesOf($intervals);
     }
 }

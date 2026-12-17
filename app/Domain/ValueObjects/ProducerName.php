@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Domain;
+namespace App\Domain\ValueObjects;
+
+use App\Domain\Exceptions\InvalidProducerNameException;
 
 final readonly class ProducerName
 {
@@ -13,7 +15,7 @@ final readonly class ProducerName
         $collapsed = preg_replace('/\s+/u', ' ', $name);
 
         if ($collapsed === null || trim($collapsed) === '') {
-            throw InvalidProducerName::for($name);
+            throw InvalidProducerNameException::for($name);
         }
 
         return new self(trim($collapsed));

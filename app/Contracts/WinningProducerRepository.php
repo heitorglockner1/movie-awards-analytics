@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Application;
+namespace App\Contracts;
 
-use App\Domain\ProducerWin;
+use App\Domain\ValueObjects\ProducerWin;
 
 interface WinningProducerRepository
 {

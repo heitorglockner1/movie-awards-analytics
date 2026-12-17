@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Domain;
+namespace App\Domain\Exceptions;
 
 use InvalidArgumentException;
 
-final class InvalidProducerName extends InvalidArgumentException
+final class InvalidProducerNameException extends InvalidArgumentException
 {
     public static function for(string $name): self
     {

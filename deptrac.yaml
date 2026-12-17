@@ -6,14 +6,30 @@ deptrac:
       collectors:
         - type: directory
           value: app/Domain/.*
-    - name: Application
+    - name: Contracts
       collectors:
         - type: directory
-          value: app/Application/.*
-    - name: Infrastructure
+          value: app/Contracts/.*
+    - name: Actions
       collectors:
         - type: directory
-          value: app/Infrastructure/.*
+          value: app/Actions/.*
+    - name: Repositories
+      collectors:
+        - type: directory
+          value: app/Repositories/.*
+    - name: Models
+      collectors:
+        - type: directory
+          value: app/Models/.*
+    - name: Imports
+      collectors:
+        - type: directory
+          value: app/Imports/.*
+    - name: Exceptions
+      collectors:
+        - type: directory
+          value: app/Exceptions/.*
     - name: Http
       collectors:
         - type: directory
@@ -24,13 +40,25 @@ deptrac:
           value: ^(Illuminate|Laravel|Symfony|Carbon)\\.*
   ruleset:
     Domain: ~
-    Application:
+    Contracts:
       - Domain
-    Infrastructure:
+    Actions:
       - Domain
-      - Application
+      - Contracts
+    Repositories:
+      - Domain
+      - Contracts
+      - Models
       - Framework
+    Models:
+      - Framework
+    Imports:
+      - Domain
+      - Models
+      - Exceptions
+      - Framework
+    Exceptions: ~
     Http:
       - Domain
-      - Application
+      - Actions
       - Framework

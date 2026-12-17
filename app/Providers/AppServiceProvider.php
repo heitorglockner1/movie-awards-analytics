@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Application\WinningProducerRepository;
-use App\Infrastructure\EloquentWinningProducerRepository;
-use App\Infrastructure\MovieCsvImporter;
-use App\Infrastructure\MovieDatabaseLoader;
+use App\Contracts\WinningProducerRepository;
+use App\Imports\MovieCsvImporter;
+use App\Imports\MovieDatabaseLoader;
+use App\Repositories\EloquentWinningProducerRepository;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Support\Facades\Event;

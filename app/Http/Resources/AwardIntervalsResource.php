@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Http;
+namespace App\Http\Resources;
 
-use App\Domain\AwardInterval;
-use App\Domain\AwardIntervals;
+use App\Domain\AwardIntervalsResult;
+use App\Domain\ValueObjects\AwardInterval;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -14,7 +14,7 @@ final class AwardIntervalsResource extends JsonResource
     /** @var string|null */
     public static $wrap = null;
 
-    public function __construct(private readonly AwardIntervals $intervals)
+    public function __construct(private readonly AwardIntervalsResult $intervals)
     {
         parent::__construct($intervals);
     }

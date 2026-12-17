@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Infrastructure;
+namespace App\Imports;
 
-use App\Domain\ProducerName;
+use App\Domain\ValueObjects\ProducerName;
+use App\Exceptions\InvalidMovieFileException;
+use App\Models\Movie;
+use App\Models\Producer;
 use Illuminate\Support\Facades\DB;
 
 final class MovieCsvImporter
@@ -31,7 +34,7 @@ final class MovieCsvImporter
     /**
      * Lê e valida o arquivo inteiro sem tocar no banco.
      *
-     * @return list<MovieRow>
+     * @return list<MovieRowData>
      */
     public function read(string $path): array
     {
@@ -128,7 +131,7 @@ final class MovieCsvImporter
      * @param  list<string>  $header
      * @param  array<int, string>  $values
      */
-    private function row(array $header, array $values, int $line): MovieRow
+    private function row(array $header, array $values, int $line): MovieRowData
     {
         $expected = count($header);
 
@@ -152,7 +155,7 @@ final class MovieCsvImporter
             throw InvalidMovieFileException::atLine($line, "ano inválido '{$data['year']}'");
         }
 
-        return new MovieRow(
+        return new MovieRowData(
             (int) $data['year'],
             $data['title'],
             $data['studios'],
@@ -186,7 +189,7 @@ final class MovieCsvImporter
     }
 
     /**
-     * @param  list<MovieRow>  $rows
+     * @param  list<MovieRowData>  $rows
      */
     private function persist(array $rows): void
     {

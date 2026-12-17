@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Infrastructure;
+namespace App\Imports;
 
 use Illuminate\Database\Migrations\Migrator;
 

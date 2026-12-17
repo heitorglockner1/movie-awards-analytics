@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Infrastructure;
+namespace App\Repositories;
 
-use App\Application\WinningProducerRepository;
-use App\Domain\ProducerName;
-use App\Domain\ProducerWin;
+use App\Contracts\WinningProducerRepository;
+use App\Domain\ValueObjects\ProducerName;
+use App\Domain\ValueObjects\ProducerWin;
+use App\Models\Movie;
 
 final class EloquentWinningProducerRepository implements WinningProducerRepository
 {

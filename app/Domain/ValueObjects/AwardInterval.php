@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Domain;
+namespace App\Domain\ValueObjects;
+
+use App\Domain\Exceptions\InvalidAwardIntervalException;
 
 final readonly class AwardInterval
 {
@@ -16,11 +18,11 @@ final readonly class AwardInterval
     public static function between(ProducerWin $previous, ProducerWin $following): self
     {
         if ($previous->producer->identityKey() !== $following->producer->identityKey()) {
-            throw InvalidAwardInterval::differentProducers($previous, $following);
+            throw InvalidAwardIntervalException::differentProducers($previous, $following);
         }
 
         if ($previous->year > $following->year) {
-            throw InvalidAwardInterval::winsOutOfOrder($previous, $following);
+            throw InvalidAwardIntervalException::winsOutOfOrder($previous, $following);
         }
 
         return new self($previous->producer, $following->year - $previous->year, $previous->year, $following->year);

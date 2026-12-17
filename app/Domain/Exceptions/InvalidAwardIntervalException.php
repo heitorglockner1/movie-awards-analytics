@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Domain;
+namespace App\Domain\Exceptions;
 
+use App\Domain\ValueObjects\ProducerWin;
 use InvalidArgumentException;
 
-final class InvalidAwardInterval extends InvalidArgumentException
+final class InvalidAwardIntervalException extends InvalidArgumentException
 {
     public static function differentProducers(ProducerWin $previous, ProducerWin $following): self
     {
