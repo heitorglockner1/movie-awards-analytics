@@ -54,7 +54,7 @@ Resposta para o CSV incluído:
 
 ## Usando outro CSV
 
-O arquivo padrão é [storage/app/Movielist.csv](storage/app/Movielist.csv).
+O arquivo padrão é [storage/app/Movielist.csv](storage/app/Movielist.csv). Ele veio com a especificação, lista indicados e vencedores do Golden Raspberry Awards e está no repositório para reproduzir o resultado esperado; o projeto não reivindica direitos sobre esses dados.
 
 **Com Docker:** o CSV é copiado quando o container inicia, e essa cópia vale até o próximo reinício. Não é preciso reconstruir a imagem.
 
