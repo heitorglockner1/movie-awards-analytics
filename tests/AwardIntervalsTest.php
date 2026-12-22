@@ -85,14 +85,13 @@ final class AwardIntervalsTest extends TestCase
         ]);
     }
 
-    public function test_1950_and_the_current_year_are_accepted(): void
+    public function test_1000_and_9999_are_accepted(): void
     {
-        $this->travelTo('2026-06-01');
         $this->bootWith('first-and-last-accepted-years.csv');
 
         $this->assertAwardIntervals([
-            'min' => [$this->entry('Ana', 1950, 2026)],
-            'max' => [$this->entry('Ana', 1950, 2026)],
+            'min' => [$this->entry('Ana', 1000, 9999)],
+            'max' => [$this->entry('Ana', 1000, 9999)],
         ]);
     }
 

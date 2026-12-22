@@ -49,7 +49,7 @@ app/Http/Resources/       AwardIntervalsResource
 
 ## CSV
 
-- Erro (a aplicação não sobe e a mensagem traz linha e motivo, via `InvalidMovieFileException`): arquivo inexistente, cabeçalho sem as colunas esperadas, ano não numérico ou fora de 1950 até o ano atual, linha com colunas faltando ou com colunas a mais preenchidas, `title`, `studios` ou `producers` vazio, quebra de linha dentro de um campo (aspa sem fechamento).
+- Erro (a aplicação não sobe e a mensagem traz linha e motivo, via `InvalidMovieFileException`): arquivo inexistente, cabeçalho sem as colunas esperadas, ano não numérico ou fora de 1000 a 9999, linha com colunas faltando ou com colunas a mais preenchidas, `title`, `studios` ou `producers` vazio, quebra de linha dentro de um campo (aspa sem fechamento).
 - No `artisan serve`, o próprio comando valida o CSV e aborta antes de iniciar o servidor.
 - Não é erro: linhas em branco, BOM, CRLF. Arquivo que não é UTF-8 válido é convertido de Windows-1252, salvo se também tiver caracteres UTF-8 de mais de um byte (codificações misturadas), que é erro.
 - Vencedor: `winner` igual a `yes`, sem diferenciar maiúsculas e sem espaços nas pontas. Qualquer outro valor é não vencedor.
