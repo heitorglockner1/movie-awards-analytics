@@ -14,48 +14,55 @@ final class AwardIntervalCalculator
      */
     public function calculate(array $wins): AwardIntervalsResult
     {
-        // Em ordem cronológica, a vitória anterior de um produtor é sempre a última vista dele.
-        usort($wins, static fn (ProducerWin $a, ProducerWin $b): int => $a->year <=> $b->year);
-
-        $lastWins = [];
-        $minLength = PHP_INT_MAX;
-        $maxLength = -1;
         $min = [];
         $max = [];
+        $shortest = PHP_INT_MAX;
+        $longest = -1;
 
-        foreach ($wins as $win) {
-            $key = $win->producer->identityKey();
-            $previous = $lastWins[$key] ?? null;
-            $lastWins[$key] = $win;
+        foreach ($this->consecutiveWins($wins) as [$previous, $following]) {
+            $length = $following->yearsSince($previous);
 
-            if ($previous === null) {
-                continue;
+            if ($length < $shortest) {
+                $shortest = $length;
+                $min = [];
             }
 
-            $length = $win->yearsSince($previous);
-
-            // Só vira objeto o intervalo que entra em min ou em max.
-            if ($length > $minLength && $length < $maxLength) {
-                continue;
+            if ($length > $longest) {
+                $longest = $length;
+                $max = [];
             }
 
-            $interval = AwardInterval::between($previous, $win);
-
-            if ($length < $minLength) {
-                $minLength = $length;
-                $min = [$interval];
-            } elseif ($length === $minLength) {
-                $min[] = $interval;
+            if ($length === $shortest) {
+                $min[] = AwardInterval::between($previous, $following);
             }
 
-            if ($length > $maxLength) {
-                $maxLength = $length;
-                $max = [$interval];
-            } elseif ($length === $maxLength) {
-                $max[] = $interval;
+            if ($length === $longest) {
+                $max[] = AwardInterval::between($previous, $following);
             }
         }
 
         return AwardIntervalsResult::fromExtremes($min, $max);
+    }
+
+    /**
+     * @param  list<ProducerWin>  $wins
+     * @return iterable<array{ProducerWin, ProducerWin}>
+     */
+    private function consecutiveWins(array $wins): iterable
+    {
+        // Em ordem cronológica, a vitória anterior de um produtor é sempre a última vista dele.
+        usort($wins, static fn (ProducerWin $a, ProducerWin $b): int => $a->year <=> $b->year);
+
+        $lastWins = [];
+
+        foreach ($wins as $win) {
+            $key = $win->producer->identityKey();
+
+            if (isset($lastWins[$key])) {
+                yield [$lastWins[$key], $win];
+            }
+
+            $lastWins[$key] = $win;
+        }
     }
 }
