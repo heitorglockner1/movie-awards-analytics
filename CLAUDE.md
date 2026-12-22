@@ -35,7 +35,7 @@ app/Http/Resources/       AwardIntervalsResource
 - Carga do CSV: `MovieCsvReader` lê e valida e devolve `list<MovieData>`; `MovieRepository` grava; `MovieDatabaseLoader` só orquestra (migrations, reader, repository).
 - Não criar classes base genéricas, CQRS, eventos de domínio, Specification, Strategy ou Factory.
 - Tabelas: `movies` (estúdios como texto), `producers`, `movie_producer`.
-- Importação: inserção em blocos (`insert`) dentro de uma transação, sem `firstOrCreate` por linha. Leitura com eager loading.
+- Importação: inserção em blocos (`insert`) dentro de uma transação, sem `firstOrCreate` por linha. Leitura das vitórias numa consulta só: join a partir de `Producer`, com `toBase()`, e um `ProducerName` por produtor, criado dentro da consulta e sem estado no repositório.
 
 ## Regras de negócio
 
