@@ -40,6 +40,7 @@ app/Http/Resources/       AwardIntervalsResource
 ## Regras de negócio
 
 - O cálculo fica na `AwardIntervalCalculator`, nunca no SQL, e não depende da ordem em que os dados chegam.
+- Uma ordenação por ano e uma passada, com min e max acompanhados nela; só vira `AwardInterval` o que entra em um deles. A fórmula e as invariantes do intervalo ficam em `ProducerWin::yearsSince()`.
 - Intervalo é entre vitórias consecutivas do produtor. Uma vitória só não gera intervalo.
 - Duas vitórias no mesmo ano geram intervalo 0.
 - Empates entram todos. Cada entrada é um par de vitórias: o produtor pode repetir e aparecer em `min` e `max`.
