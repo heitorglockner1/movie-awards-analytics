@@ -44,6 +44,21 @@ Foram duas: `/code-review high`, com 9 apontamentos, e `/code-review ultra`, com
 - **Codificações misturadas.** A IA recomendou converter linha a linha. O autor preferiu recusar o arquivo: "não devemos correr o risco de retornar resultados incorretos silenciosamente".
 - **Facades nos `Providers`.** O autor ajustou a regra em vez do código, para não contrariar as convenções do framework.
 
+## Issues do cliente
+
+Duas issues: a aplicação não subia com anos no futuro (#1), e o cálculo fazia seis ou mais loops (#2). O planejamento foi feito antes do código, uma decisão por vez.
+
+| A IA propôs ou fez | Decisão e correção |
+|---|---|
+| Aceitar anos de 1950 a 9999 | O autor definiu de 1000 a 9999: "o objetivo da validação é evitar erros de formato, como 20150, e não impor uma restrição temporal que não existe na especificação" |
+| Trocar o eager loading por um join a partir de `Producer` | O autor acrescentou o `toBase()`, para não montar models |
+| Analisar o `cursor()` com as vitórias já agrupadas e ordenadas pelo banco, proposto pelo autor | A IA mediu pouco ganho e apontou que a regra passaria a depender do SQL; o autor manteve a lista e a ordenação no domínio |
+| Ordenação global por ano, com `AwardInterval` só para extremos e empates, e a fórmula em `ProducerWin::yearsSince()` | O autor pediu a comparação com a ordenação por produtor e exigiu que o `yearsSince()` não enfraquecesse as invariantes: elas valem para todo par |
+| Guardar a chave de identidade no `ProducerName` e reaproveitar o nome por produtor no repositório | O autor restringiu o reaproveitamento à consulta, sem estado no repositório, e manteve o `sortKey()` sob demanda |
+| Plano de execução e medição de quatro opções de índice | Nenhum índice novo: nenhum ganho acima do ruído |
+
+Medido antes e depois, com o CSV incluído: o caso de uso caiu de 3,3 ms para 0,3 ms e o pico de memória, de 426 KB para 83 KB, com a mesma resposta. Quase todo o ganho veio do repositório, ao deixar de montar models.
+
 ## Históricos das sessões
 
 São registros representativos do desenvolvimento, e não a transcrição de tudo o que foi feito.
