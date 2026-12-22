@@ -34,12 +34,13 @@ app/Http/Resources/       AwardIntervalsResource
 - A única interface é a do repositório, em `Contracts`. Por ela passam só objetos do domínio; models só são usados por `Repositories`.
 - Carga do CSV: `MovieCsvReader` lê e valida e devolve `list<MovieData>`; `MovieRepository` grava; `MovieDatabaseLoader` só orquestra (migrations, reader, repository).
 - Não criar classes base genéricas, CQRS, eventos de domínio, Specification, Strategy ou Factory.
-- Tabelas: `movies` (estúdios como texto), `producers`, `movie_producer`.
-- Importação: inserção em blocos (`insert`) dentro de uma transação, sem `firstOrCreate` por linha. Leitura com eager loading.
+- Tabelas: `movies` (estúdios como texto), `producers`, `movie_producer`. Índices só os das chaves; um novo exige ganho medido.
+- Importação: inserção em blocos (`insert`) dentro de uma transação, sem `firstOrCreate` por linha. Leitura das vitórias numa consulta só: join a partir de `Producer`, com `toBase()`, e um `ProducerName` por produtor, criado dentro da consulta e sem estado no repositório.
 
 ## Regras de negócio
 
 - O cálculo fica na `AwardIntervalCalculator`, nunca no SQL, e não depende da ordem em que os dados chegam.
+- Uma ordenação por ano e uma passada, com min e max acompanhados nela; só vira `AwardInterval` o que entra em um deles. A fórmula e as invariantes do intervalo ficam em `ProducerWin::yearsSince()`.
 - Intervalo é entre vitórias consecutivas do produtor. Uma vitória só não gera intervalo.
 - Duas vitórias no mesmo ano geram intervalo 0.
 - Empates entram todos. Cada entrada é um par de vitórias: o produtor pode repetir e aparecer em `min` e `max`.
@@ -49,7 +50,7 @@ app/Http/Resources/       AwardIntervalsResource
 
 ## CSV
 
-- Erro (a aplicação não sobe e a mensagem traz linha e motivo, via `InvalidMovieFileException`): arquivo inexistente, cabeçalho sem as colunas esperadas, ano não numérico ou fora de 1950 até o ano atual, linha com colunas faltando ou com colunas a mais preenchidas, `title`, `studios` ou `producers` vazio, quebra de linha dentro de um campo (aspa sem fechamento).
+- Erro (a aplicação não sobe e a mensagem traz linha e motivo, via `InvalidMovieFileException`): arquivo inexistente, cabeçalho sem as colunas esperadas, ano não numérico ou fora de 1000 a 9999, linha com colunas faltando ou com colunas a mais preenchidas, `title`, `studios` ou `producers` vazio, quebra de linha dentro de um campo (aspa sem fechamento).
 - No `artisan serve`, o próprio comando valida o CSV e aborta antes de iniciar o servidor.
 - Não é erro: linhas em branco, BOM, CRLF. Arquivo que não é UTF-8 válido é convertido de Windows-1252, salvo se também tiver caracteres UTF-8 de mais de um byte (codificações misturadas), que é erro.
 - Vencedor: `winner` igual a `yes`, sem diferenciar maiúsculas e sem espaços nas pontas. Qualquer outro valor é não vencedor.

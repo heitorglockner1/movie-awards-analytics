@@ -18,37 +18,26 @@ final readonly class AwardIntervalsResult
     ) {}
 
     /**
-     * @param  list<AwardInterval>  $intervals
+     * Recebe os intervalos de menor e de maior duração, com todos os empates, e define a ordem de saída.
+     *
+     * @param  list<AwardInterval>  $min
+     * @param  list<AwardInterval>  $max
      */
-    public static function extremesOf(array $intervals): self
+    public static function fromExtremes(array $min, array $max): self
     {
-        if ($intervals === []) {
-            return new self([], []);
-        }
-
-        $lengths = array_column($intervals, 'interval');
-
-        return new self(
-            self::withLength($intervals, min($lengths)),
-            self::withLength($intervals, max($lengths)),
-        );
+        return new self(self::sorted($min), self::sorted($max));
     }
 
     /**
      * @param  list<AwardInterval>  $intervals
      * @return list<AwardInterval>
      */
-    private static function withLength(array $intervals, int $length): array
+    private static function sorted(array $intervals): array
     {
-        $matches = array_values(array_filter(
-            $intervals,
-            static fn (AwardInterval $interval): bool => $interval->interval === $length,
-        ));
-
-        usort($matches, static fn (AwardInterval $a, AwardInterval $b): int => $a->previousWin <=> $b->previousWin
+        usort($intervals, static fn (AwardInterval $a, AwardInterval $b): int => $a->previousWin <=> $b->previousWin
             ?: strcmp($a->producer->sortKey(), $b->producer->sortKey())
             ?: strcmp($a->producer->identityKey(), $b->producer->identityKey()));
 
-        return $matches;
+        return $intervals;
     }
 }

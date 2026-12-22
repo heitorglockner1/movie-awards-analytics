@@ -14,22 +14,48 @@ final class AwardIntervalCalculator
      */
     public function calculate(array $wins): AwardIntervalsResult
     {
-        $winsByProducer = [];
+        // Em ordem cronológica, a vitória anterior de um produtor é sempre a última vista dele.
+        usort($wins, static fn (ProducerWin $a, ProducerWin $b): int => $a->year <=> $b->year);
+
+        $lastWins = [];
+        $minLength = PHP_INT_MAX;
+        $maxLength = -1;
+        $min = [];
+        $max = [];
 
         foreach ($wins as $win) {
-            $winsByProducer[$win->producer->identityKey()][] = $win;
-        }
+            $key = $win->producer->identityKey();
+            $previous = $lastWins[$key] ?? null;
+            $lastWins[$key] = $win;
 
-        $intervals = [];
+            if ($previous === null) {
+                continue;
+            }
 
-        foreach ($winsByProducer as $producerWins) {
-            usort($producerWins, static fn (ProducerWin $a, ProducerWin $b): int => $a->year <=> $b->year);
+            $length = $win->yearsSince($previous);
 
-            for ($i = 1; $i < count($producerWins); $i++) {
-                $intervals[] = AwardInterval::between($producerWins[$i - 1], $producerWins[$i]);
+            // Só vira objeto o intervalo que entra em min ou em max.
+            if ($length > $minLength && $length < $maxLength) {
+                continue;
+            }
+
+            $interval = AwardInterval::between($previous, $win);
+
+            if ($length < $minLength) {
+                $minLength = $length;
+                $min = [$interval];
+            } elseif ($length === $minLength) {
+                $min[] = $interval;
+            }
+
+            if ($length > $maxLength) {
+                $maxLength = $length;
+                $max = [$interval];
+            } elseif ($length === $maxLength) {
+                $max[] = $interval;
             }
         }
 
-        return AwardIntervalsResult::extremesOf($intervals);
+        return AwardIntervalsResult::fromExtremes($min, $max);
     }
 }

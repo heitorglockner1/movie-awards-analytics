@@ -9,7 +9,11 @@ use Normalizer;
 
 final readonly class ProducerName
 {
-    private function __construct(private string $value) {}
+    // A chave é derivada do valor na criação, uma vez só, porque é comparada a cada vitória.
+    private function __construct(
+        private string $value,
+        private string $identityKey,
+    ) {}
 
     public static function fromString(string $name): self
     {
@@ -21,8 +25,9 @@ final readonly class ProducerName
 
         // Uma única forma Unicode: "é" composto e "e" + acento são o mesmo nome.
         $composed = Normalizer::normalize(trim($collapsed), Normalizer::FORM_C);
+        $value = is_string($composed) ? $composed : trim($collapsed);
 
-        return new self(is_string($composed) ? $composed : trim($collapsed));
+        return new self($value, mb_convert_case($value, MB_CASE_FOLD, 'UTF-8'));
     }
 
     public function value(): string
@@ -40,6 +45,6 @@ final readonly class ProducerName
 
     public function identityKey(): string
     {
-        return mb_convert_case($this->value, MB_CASE_FOLD, 'UTF-8');
+        return $this->identityKey;
     }
 }
